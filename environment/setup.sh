@@ -16,6 +16,10 @@
 
 set -e
 
+if ! command -v uv >/dev/null 2>&1; then
+  python -m pip install uv
+fi
+
 uv pip install --system \
   huggingface_hub==0.35.0 \
   transformers==4.56.1 \

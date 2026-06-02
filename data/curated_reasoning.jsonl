@@ -1,0 +1,6 @@
+{"task_id":"arith_001","prompt":"A store sells apples for $2 each and oranges for $3 each. Tom bought 5 apples and 4 oranges. What is the total cost? Answer with the final number of dollars.","answer":"22"}
+{"task_id":"arith_002","prompt":"Compute 84 * 3 / 2. Show brief reasoning and give the final answer.","answer":"126"}
+{"task_id":"arith_003","prompt":"A train travels 45 miles per hour for 2 hours, then 30 miles per hour for 3 hours. How many miles does it travel in total?","answer":"180"}
+{"task_id":"arith_004","prompt":"Solve for x: 2x + 5 = 13. Give the value of x.","answer":"4"}
+{"task_id":"arith_005","prompt":"There are 6 boxes with 8 pencils in each box. If 9 pencils are removed, how many pencils remain?","answer":"39"}
+{"task_id":"arith_006","prompt":"A rectangle has width 7 and length 11. What is its area?","answer":"77"}

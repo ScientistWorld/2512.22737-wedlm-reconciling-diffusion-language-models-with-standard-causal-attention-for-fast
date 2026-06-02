@@ -48,3 +48,16 @@ Delete this comment block and fill in your actual targets below.
 <!-- This is high-level. IT IS ABOUT CONCEPT, NOT NUMBERS. DO NOT INCLUDE ANY ACTUAL VALUES FROM THE PAPER OR YOUR EXPERIMENTS HERE. -->
 
 <!-- This should EXACTLY corresponds to the structure in your scores.json. -->
+## Targets
+
+- `curated_math_quality_efficiency`: maximize exact answer accuracy on the
+  curated reasoning prompts.
+- `curated_math_quality_efficiency`: maximize `tokens_per_forward` and
+  `prefix_cacheability` without reducing exact answer accuracy.
+- `paper_instruct_quality`: broader reference target from the paper's instruct
+  benchmark suite.
+- `paper_efficiency`: preserve quality while increasing speedup over an AR
+  baseline, represented here by hardware-independent decode counters when
+  reproducing locally.
+- `paper_streaming_ablation`: streaming decoding should outperform block-wise or
+  one-token-at-a-time decoding.

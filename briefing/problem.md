@@ -15,3 +15,33 @@ Do NOT describe the paper's method or solution here — only the problem itself.
 ## Success Criteria
 
 <!-- What would a successful solution look like? What properties should it have? This is about the goal, not the paper's specific approach. Make it short -->
+## Problem
+
+Generate text from a prompt while preserving answer quality and improving the
+amount of useful work obtained from each decoding forward pass.
+
+The benchmark focuses on math and structured reasoning prompts, because the
+paper argues that low- and medium-entropy generations allow multiple tokens to
+be accepted per decoding iteration. A submitted method must produce normal text
+answers and write prediction artifacts in the expected JSONL format.
+
+## Inputs
+
+Each example contains:
+
+- `task_id`: stable example identifier
+- `prompt`: user-facing prompt text
+- `answer`: expected final numeric answer for curated evaluation
+
+## Outputs
+
+Methods write `predictions.jsonl` with one row per example:
+
+- `task_id`
+- `prompt`
+- `answer`
+- `generation`
+- `method`
+
+Generation metadata should also be written as `generation_metrics.json` when
+the method can expose decoding counters.

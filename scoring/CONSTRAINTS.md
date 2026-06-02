@@ -76,3 +76,15 @@ Example checklist (for the sentiment analysis example above):
 ONLY WRITE ABOUT WHAT TO RESTRICT. NEVER WRITE ABOUT WHAT REMAINS OPEN.
 
 -->
+## Constraints
+
+- Use the same curated prompt set in `data/curated_reasoning.jsonl` for local
+  scores.
+- Do not increase `max_tokens` above 128 for the curated benchmark when
+  comparing scores.
+- Report decoding counters from the method run; the evaluator must not rerun
+  generation or synthesize efficiency numbers.
+- Keep prompt formatting consistent with the model tokenizer's chat template
+  for instruct models.
+- Do not score raw wall-clock throughput as the primary metric, because GPU
+  hardware varies across jobs.

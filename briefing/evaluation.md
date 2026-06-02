@@ -13,3 +13,21 @@ How success is measured. Describe only the metrics, targets, and evaluation proc
 ## Evaluation Protocol
 
 <!-- How should evaluation be run? What data split, what conditions? Any important details about how to compare fairly (e.g., fixed seeds, specific test sets, averaging over runs). -->
+## Evaluation
+
+The reusable evaluator reads generation artifacts under `outputs/` and never
+imports from `method/`.
+
+The curated reproduction experiment measures:
+
+- `exact_answer_accuracy`: whether the final extracted number in the generated
+  text matches the target answer.
+- `tokens_per_forward`: generated decode tokens divided by decode forward
+  passes, a hardware-independent proxy for parallel decoding efficiency.
+- `prefix_cacheability`: equal to `tokens_per_forward` for this benchmark,
+  representing how many final prefix tokens are committed per decode forward.
+- `decode_forwards`: the number of decode forward passes consumed by the run.
+
+The paper also reports broad benchmark accuracy and wall-clock throughput.
+Because raw wall-clock speed varies by GPU, this environment scores decoding
+efficiency through token/forward counters where possible.

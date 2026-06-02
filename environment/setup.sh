@@ -16,4 +16,8 @@
 
 set -e
 
-# uv pip install --system <packages>
+uv pip install --system \
+  huggingface_hub==0.35.0 \
+  transformers==4.56.1 \
+  safetensors==0.6.2 \
+  tqdm==4.67.1

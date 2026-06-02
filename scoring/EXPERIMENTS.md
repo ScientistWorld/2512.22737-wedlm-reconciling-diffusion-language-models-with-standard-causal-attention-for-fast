@@ -57,3 +57,25 @@ Delete this comment block and fill in your actual experiments below.
 <!-- This is high-level only. Explain WHAT the experiment is trying to show, NOT HOW the method works. -->
 
 <!-- The experiment headings here should EXACTLY match the experiment-name keys in your scores.json. -->
+## Experiments
+
+### curated_math_quality_efficiency
+
+This experiment checks whether a method can answer short structured reasoning
+questions while committing more than one generated token per decode forward. It
+is intended as a small, fast proxy for the paper's quality-and-efficiency claim.
+
+### paper_instruct_quality
+
+Reference-only target summarizing the paper's broad instruct benchmark results.
+It establishes the quality level WeDLM reports relative to AR and diffusion
+baselines.
+
+### paper_efficiency
+
+Reference-only target capturing the quality/speed trade-off reported on GSM8K.
+
+### paper_streaming_ablation
+
+Reference-only target capturing the reported benefit of streaming decoding over
+block-wise decoding.

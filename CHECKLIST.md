@@ -43,3 +43,15 @@ Check off items as you complete them. Order doesn't matter — work however make
 - [ ] `majority`
 - [ ] `near_complete`
 - [ ] `full`
+- [x] Read paper and identify method/evaluation claims
+- [x] Vendor official method implementation
+- [x] Add curated tracked benchmark data
+- [x] Add method runner
+- [x] Add baseline runner
+- [x] Add reusable evaluator independent of `method/`
+- [x] Add `scoring/reference.json`
+- [x] Add briefing and scoring documentation
+- [x] Validate structure locally
+- [x] Download released WeDLM weights
+- [ ] Run compute job
+- [ ] Analyze scores and update milestone

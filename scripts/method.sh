@@ -1,14 +1,17 @@
 #!/bin/bash
-# Run the paper's proposed method.
-#
-# This script trains/runs the paper's method using code in method/.
-#
-# Usage:
-#   bash scripts/method.sh
+# Run the paper's WeDLM method on the curated benchmark.
 
-set -e
+set -euo pipefail
 
 cd /home/user
 
-# TODO: run the paper's method
-# TODO: call scripts/evaluate.sh to score
+MODEL_PATH="${MODEL_PATH:-data/downloads/WeDLM-7B-Instruct}"
+python method/run_wedlm_curated.py \
+  --model "$MODEL_PATH" \
+  --output-dir outputs/wedlm_curated \
+  --method-name wedlm_7b_instruct \
+  --max-tokens "${MAX_TOKENS:-128}" \
+  --window-size "${WEDLM_WINDOW_SIZE:-8}" \
+  --entropy-threshold "${WEDLM_ENTROPY_THRESHOLD:-0.4}" \
+  --pos-penalty "${WEDLM_POS_PENALTY:-0.02}" \
+  --enforce-eager

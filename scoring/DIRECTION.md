@@ -92,3 +92,12 @@ sequence-processing component. ...
 
 Delete this comment block and fill in your actual direction below.
 -->
+## Direction
+
+Future work should stay within cache-friendly parallel language decoding:
+improve the selection, acceptance, masking, or prefix-commit strategy while
+preserving causal-attention compatibility.
+
+Do not switch to an unrelated solver for the curated math prompts. Improvements
+should come from better text generation or decoding under the same artifact and
+evaluation protocol.

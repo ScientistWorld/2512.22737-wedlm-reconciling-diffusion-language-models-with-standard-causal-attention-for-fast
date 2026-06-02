@@ -1,0 +1,100 @@
+{
+  "experiments": {
+    "paper_instruct_quality": {
+      "description": "Paper Table 2 instruct-model quality benchmark average and selected component benchmarks.",
+      "weight": 0.45,
+      "primary_metric": "average_accuracy",
+      "metrics": {
+        "average_accuracy": {"higher_is_better": true, "coefficient": 1.0},
+        "gsm8k_accuracy": {"higher_is_better": true, "coefficient": 0.5},
+        "math_accuracy": {"higher_is_better": true, "coefficient": 0.5},
+        "humaneval_accuracy": {"higher_is_better": true, "coefficient": 0.3}
+      },
+      "results": {
+        "qwen3_8b_instruct": {
+          "type": "baseline",
+          "average_accuracy": 75.12,
+          "gsm8k_accuracy": 89.91,
+          "math_accuracy": 69.60,
+          "humaneval_accuracy": 71.95
+        },
+        "wedlm_8b_instruct": {
+          "type": "proposed",
+          "average_accuracy": 77.53,
+          "gsm8k_accuracy": 92.27,
+          "math_accuracy": 64.80,
+          "humaneval_accuracy": 80.49
+        }
+      }
+    },
+    "paper_efficiency": {
+      "description": "Paper Figure 5(a) GSM8K quality-speed operating points; speed is represented as speedup rather than raw wall-clock throughput.",
+      "weight": 0.25,
+      "primary_metric": "speedup_vs_vllm",
+      "metrics": {
+        "gsm8k_accuracy": {"higher_is_better": true, "coefficient": 0.8},
+        "speedup_vs_vllm": {"higher_is_better": true, "coefficient": 1.0}
+      },
+      "results": {
+        "wedlm_8b_instruct_conservative": {
+          "type": "proposed",
+          "gsm8k_accuracy": 92.3,
+          "speedup_vs_vllm": 1.97
+        },
+        "wedlm_8b_instruct_aggressive": {
+          "type": "proposed",
+          "gsm8k_accuracy": 79.7,
+          "speedup_vs_vllm": 3.2
+        }
+      }
+    },
+    "paper_streaming_ablation": {
+      "description": "Paper Figure 4(c) streaming parallel decoding versus block-wise decoding at tau=0.9.",
+      "weight": 0.15,
+      "primary_metric": "tokens_per_second",
+      "metrics": {
+        "tokens_per_second": {"higher_is_better": true, "coefficient": 1.0},
+        "relative_speedup": {"higher_is_better": true, "coefficient": 0.7}
+      },
+      "results": {
+        "block_wise_decoding": {
+          "type": "baseline",
+          "tokens_per_second": 221.0,
+          "relative_speedup": 1.0
+        },
+        "streaming_parallel_decoding": {
+          "type": "proposed",
+          "tokens_per_second": 423.0,
+          "relative_speedup": 1.9
+        }
+      }
+    },
+    "curated_math_quality_efficiency": {
+      "description": "Workspace reproduction benchmark: exact answers on curated arithmetic prompts plus hardware-independent decoding efficiency.",
+      "weight": 0.15,
+      "primary_metric": "exact_answer_accuracy",
+      "metrics": {
+        "exact_answer_accuracy": {"higher_is_better": true, "coefficient": 1.0},
+        "tokens_per_forward": {"higher_is_better": true, "coefficient": 0.8},
+        "prefix_cacheability": {"higher_is_better": true, "coefficient": 0.8},
+        "decode_forwards": {"higher_is_better": false, "coefficient": -0.2}
+      },
+      "results": {
+        "wedlm_one_by_one": {
+          "type": "baseline",
+          "exact_answer_accuracy": 1.0,
+          "tokens_per_forward": 1.0,
+          "prefix_cacheability": 1.0,
+          "decode_forwards": 0
+        },
+        "wedlm_7b_instruct": {
+          "type": "proposed",
+          "exact_answer_accuracy": 1.0,
+          "tokens_per_forward": 2.0,
+          "prefix_cacheability": 2.0,
+          "decode_forwards": 0
+        }
+      }
+    }
+  }
+}

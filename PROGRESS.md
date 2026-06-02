@@ -7,6 +7,7 @@
 - `baseline/run_one_by_one.py` runs the same model with one-position-at-a-time decoding for an efficiency baseline.
 - `eval/evaluate_curated.py` evaluates generated artifacts without importing from `method/`.
 - `python validate.py` passes for the current structure.
+- Audit on 2026-06-02 confirmed the method uses the released WeDLM engine rather than a surrogate, and the evaluator reads only method artifacts.
 
 ## Results
 
@@ -14,7 +15,6 @@
 
 ## Remaining
 
-- Finish downloading `tencent/WeDLM-7B-Instruct` into `data/downloads/`.
 - Submit a GPU job to run `scripts/run.sh`.
 - Inspect `scoring/scores.json` after the job and iterate if answer accuracy or decode counters are implausible.
 - If the curated core claim is supported, expand with a larger GSM8K subset or additional entropy settings.
@@ -23,6 +23,8 @@
 
 - The shared model directory is read-only in this session, so released weights are being downloaded directly into gitignored `data/downloads/`.
 - Sub-agent spawning failed due to an unrelated image-generation tool configuration error; paper extraction continued locally.
+- Fixed an audit issue where `TARGETS.md` and `EXPERIMENTS.md` listed reference-only experiments that the evaluator does not write to `scores.json`.
+- Removed raw wall-clock throughput from the reference-only streaming ablation metric, retaining the paper's relative speedup instead.
 
 ## Deviations from Paper
 

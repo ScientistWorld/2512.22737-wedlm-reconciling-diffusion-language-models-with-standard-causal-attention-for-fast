@@ -1,8 +1,8 @@
 # IMPORTANT: Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends. Sleeping blocks the entire pipeline.
-action: done
+action: pending
 gpus: 1
-test: true
-milestone: core_claim_plus
-notes: "Reached core_claim_plus: validated released WeDLM conservative and aggressive decoding settings against a one-position baseline on the curated benchmark, with matching exact accuracy and higher tokens per forward."
+test: false
+milestone: core_claim
+notes: ""

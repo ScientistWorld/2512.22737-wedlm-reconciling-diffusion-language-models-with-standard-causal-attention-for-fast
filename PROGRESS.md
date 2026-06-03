@@ -11,12 +11,15 @@
 
 ## Results
 
-- No model-generated scores yet. The next submitted job will run WeDLM-7B-Instruct and the one-by-one baseline on the curated benchmark.
+- Job `2d7ca828-01b` ran the released WeDLM decoder and the one-position baseline on all 6 curated prompts.
+- Initial WeDLM result before the scoring-contract fix: exact-answer accuracy 0.667, tokens per forward 2.836, decode forwards 225.
+- Initial one-position baseline result: exact-answer accuracy 0.500, tokens per forward 1.000, decode forwards 629.
+- The nonzero exit came from `validate.py --compare` because `scores.json` included undeclared bookkeeping metrics (`decode_tokens`, `num_examples`).
 
 ## Remaining
 
-- Submit a GPU job to run `scripts/run.sh`.
-- Inspect `scoring/scores.json` after the job and iterate if answer accuracy or decode counters are implausible.
+- Resubmit `scripts/run.sh` after fixing the scoring contract and increasing the max generation tokens to reduce truncation artifacts.
+- Inspect the refreshed `scoring/scores.json` after the job and iterate if answer accuracy or decode counters are implausible.
 - If the curated core claim is supported, expand with a larger GSM8K subset or additional entropy settings.
 
 ## Issues
@@ -25,6 +28,7 @@
 - Sub-agent spawning failed due to an unrelated image-generation tool configuration error; paper extraction continued locally.
 - Fixed an audit issue where `TARGETS.md` and `EXPERIMENTS.md` listed reference-only experiments that the evaluator does not write to `scores.json`.
 - Removed raw wall-clock throughput from the reference-only streaming ablation metric, retaining the paper's relative speedup instead.
+- Fixed the evaluator to write only metrics declared for `curated_math_quality_efficiency`.
 
 ## Deviations from Paper
 

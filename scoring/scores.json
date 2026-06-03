@@ -6,17 +6,13 @@
           "exact_answer_accuracy": 0.6666666666666666,
           "tokens_per_forward": 2.8355555555555556,
           "prefix_cacheability": 2.8355555555555556,
-          "decode_tokens": 638,
-          "decode_forwards": 225,
-          "num_examples": 6
+          "decode_forwards": 225
         },
         "wedlm_one_by_one": {
           "exact_answer_accuracy": 0.5,
           "tokens_per_forward": 1.0,
           "prefix_cacheability": 1.0,
-          "decode_tokens": 629,
-          "decode_forwards": 629,
-          "num_examples": 6
+          "decode_forwards": 629
         }
       }
     }

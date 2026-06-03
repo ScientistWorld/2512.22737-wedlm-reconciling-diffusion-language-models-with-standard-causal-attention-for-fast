@@ -59,15 +59,12 @@ def evaluate_method(output_dir: Path) -> tuple[str, dict]:
     tokens_per_forward = float(generation_metrics.get("tokens_per_forward", 0.0))
     prefix_cacheability = float(generation_metrics.get("prefix_cacheability", 0.0))
     decode_forwards = int(generation_metrics.get("decode_forwards", 0))
-    decode_tokens = int(generation_metrics.get("decode_tokens", 0))
 
     return method, {
         "exact_answer_accuracy": exact_answer_accuracy,
         "tokens_per_forward": tokens_per_forward,
         "prefix_cacheability": prefix_cacheability,
-        "decode_tokens": decode_tokens,
         "decode_forwards": decode_forwards,
-        "num_examples": total,
     }
 
 

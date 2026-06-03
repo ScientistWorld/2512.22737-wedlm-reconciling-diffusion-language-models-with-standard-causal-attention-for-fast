@@ -26,3 +26,4 @@
 - The aggressive setting preserved exact-answer accuracy while increasing committed tokens per forward and reducing decode forwards further than the conservative setting.
 
 ## Stop Justification
+- Completed at milestone `core_claim_plus`.

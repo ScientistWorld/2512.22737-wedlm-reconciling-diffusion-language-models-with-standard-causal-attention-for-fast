@@ -54,3 +54,5 @@ Delete this comment block and fill in your actual targets below.
   curated reasoning prompts.
 - `curated_math_quality_efficiency`: maximize `tokens_per_forward` and
   `prefix_cacheability` without reducing exact answer accuracy.
+- `curated_math_quality_efficiency`: compare conservative and aggressive
+  operating points to expose the quality-efficiency trade-off surface.

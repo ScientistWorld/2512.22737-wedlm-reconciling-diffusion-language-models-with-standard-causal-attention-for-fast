@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: method_runs**
+**Current: core_claim**
 
 ## Progress Log
 
@@ -14,5 +14,10 @@
 - Compute job `2d7ca828-01b` successfully ran the released WeDLM decoder and the one-position baseline on the curated benchmark.
 - The job failed at final validation because `scores.json` contained undeclared bookkeeping fields, not because the method crashed.
 - WeDLM produced more than one committed token per decode forward on the curated run, so the paper's actual inference algorithm is executing end-to-end.
+
+### [2026-06-03 00:20] - core_claim
+- Compute job `8a75d279-d47` completed successfully with validation passing.
+- On the curated benchmark, WeDLM matched the one-position baseline's exact-answer accuracy while committing about three tokens per decode forward.
+- This demonstrates the core claim at small scale: cache-friendly parallel decoding improves hardware-independent decoding efficiency without losing task accuracy.
 
 ## Stop Justification

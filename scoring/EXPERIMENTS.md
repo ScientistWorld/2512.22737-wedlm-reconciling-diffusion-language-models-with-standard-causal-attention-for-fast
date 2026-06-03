@@ -64,3 +64,5 @@ Delete this comment block and fill in your actual experiments below.
 This experiment checks whether a method can answer short structured reasoning
 questions while committing more than one generated token per decode forward. It
 is intended as a small, fast proxy for the paper's quality-and-efficiency claim.
+The expanded version includes multiple operating points so improvements can be
+measured as a quality-efficiency trade-off rather than a single setting.

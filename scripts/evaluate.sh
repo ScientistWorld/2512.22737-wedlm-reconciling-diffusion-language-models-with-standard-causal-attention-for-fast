@@ -8,6 +8,7 @@ mkdir -p scoring
 
 OUTPUT_DIRS=()
 [ -f outputs/wedlm_curated/predictions.jsonl ] && OUTPUT_DIRS+=(outputs/wedlm_curated)
+[ -f outputs/wedlm_aggressive/predictions.jsonl ] && OUTPUT_DIRS+=(outputs/wedlm_aggressive)
 [ -f outputs/wedlm_one_by_one/predictions.jsonl ] && OUTPUT_DIRS+=(outputs/wedlm_one_by_one)
 
 if [ "${#OUTPUT_DIRS[@]}" -eq 0 ]; then

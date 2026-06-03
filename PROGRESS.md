@@ -15,12 +15,14 @@
 - Initial WeDLM result before the scoring-contract fix: exact-answer accuracy 0.667, tokens per forward 2.836, decode forwards 225.
 - Initial one-position baseline result: exact-answer accuracy 0.500, tokens per forward 1.000, decode forwards 629.
 - The nonzero exit came from `validate.py --compare` because `scores.json` included undeclared bookkeeping metrics (`decode_tokens`, `num_examples`).
+- Job `8a75d279-d47` completed successfully after the fix.
+- Clean WeDLM result: exact-answer accuracy 1.000, tokens per forward 3.074, decode forwards 258.
+- Clean one-position baseline result: exact-answer accuracy 1.000, tokens per forward 1.000, decode forwards 845.
 
 ## Remaining
 
-- Resubmit `scripts/run.sh` after fixing the scoring contract and increasing the max generation tokens to reduce truncation artifacts.
-- Inspect the refreshed `scoring/scores.json` after the job and iterate if answer accuracy or decode counters are implausible.
-- If the curated core claim is supported, expand with a larger GSM8K subset or additional entropy settings.
+- Submit an expanded run with an additional aggressive operating point.
+- Inspect the refreshed `scoring/scores.json` after the job and update the milestone if the additional setting succeeds.
 
 ## Issues
 
@@ -29,6 +31,7 @@
 - Fixed an audit issue where `TARGETS.md` and `EXPERIMENTS.md` listed reference-only experiments that the evaluator does not write to `scores.json`.
 - Removed raw wall-clock throughput from the reference-only streaming ablation metric, retaining the paper's relative speedup instead.
 - Fixed the evaluator to write only metrics declared for `curated_math_quality_efficiency`.
+- Added a second WeDLM operating point to test the quality-efficiency trade-off beyond the minimum core-claim setting.
 
 ## Deviations from Paper
 

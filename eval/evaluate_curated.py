@@ -57,8 +57,17 @@ def evaluate_method(output_dir: Path) -> tuple[str, dict]:
     total = len(predictions)
     exact_answer_accuracy = correct / total if total else 0.0
     tokens_per_forward = float(generation_metrics.get("tokens_per_forward", 0.0))
-    prefix_cacheability = float(generation_metrics.get("prefix_cacheability", 0.0))
     decode_forwards = int(generation_metrics.get("decode_forwards", 0))
+    decode_tokens = int(generation_metrics.get("decode_tokens", 0))
+    window_size = int(generation_metrics.get("window_size", 0))
+    decode_token_instances = int(
+        generation_metrics.get("decode_token_instances", decode_forwards * window_size)
+    )
+    prefix_cacheability = (
+        min(decode_tokens / decode_token_instances, 1.0)
+        if decode_token_instances > 0
+        else float(generation_metrics.get("prefix_cacheability", 0.0))
+    )
 
     return method, {
         "exact_answer_accuracy": exact_answer_accuracy,

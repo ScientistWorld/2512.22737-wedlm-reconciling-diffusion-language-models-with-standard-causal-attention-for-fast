@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: core_claim_plus**
+**Current: core_claim**
 
 ## Progress Log
 
@@ -20,5 +20,9 @@
 - Added and ran an aggressive WeDLM operating point to expose an additional quality-efficiency setting.
 - The expanded run completed successfully and `python validate.py --compare` passed.
 
+### [2026-06-03 00:37] - core_claim
+- Continuing audit found a scoring issue: local `prefix_cacheability` was duplicated from `tokens_per_forward`, but the paper defines cacheability as a bounded generated-token / processed-token-instance ratio.
+- Patched the method metadata writer and standalone evaluator, then submitted an end-to-end validation job before restoring `core_claim_plus`.
+
 ## Stop Justification
-- Completed at milestone `core_claim_plus`.
+- Pending patched end-to-end validation.

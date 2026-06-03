@@ -34,6 +34,9 @@
 - Fixed the evaluator to write only metrics declared for `curated_math_quality_efficiency`.
 - Added a second WeDLM operating point to test the quality-efficiency trade-off beyond the minimum core-claim setting.
 - Expanded run succeeded and validates the additional operating point.
+- Continuing audit found that the local `prefix_cacheability` metric had been
+  incorrectly set equal to `tokens_per_forward`. It now uses a bounded
+  generated-token / active-window-token-instance proxy aligned with Eq. 4.
 
 ## Deviations from Paper
 

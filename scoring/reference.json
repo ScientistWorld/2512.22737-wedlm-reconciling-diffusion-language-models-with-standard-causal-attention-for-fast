@@ -88,14 +88,14 @@
           "type": "proposed",
           "exact_answer_accuracy": 1.0,
           "tokens_per_forward": 2.0,
-          "prefix_cacheability": 2.0,
+          "prefix_cacheability": 0.25,
           "decode_forwards": 0
         },
         "wedlm_7b_aggressive": {
           "type": "proposed",
           "exact_answer_accuracy": 1.0,
           "tokens_per_forward": 3.0,
-          "prefix_cacheability": 3.0,
+          "prefix_cacheability": 0.1875,
           "decode_forwards": 0
         }
       }

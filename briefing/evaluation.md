@@ -24,8 +24,9 @@ The curated reproduction experiment measures:
   text matches the target answer.
 - `tokens_per_forward`: generated decode tokens divided by decode forward
   passes, a hardware-independent proxy for parallel decoding efficiency.
-- `prefix_cacheability`: equal to `tokens_per_forward` for this benchmark,
-  representing how many final prefix tokens are committed per decode forward.
+- `prefix_cacheability`: generated decode tokens divided by estimated decode
+  token-instances processed in the active windows. This is a bounded proxy for
+  the paper's cache-hit probability definition.
 - `decode_forwards`: the number of decode forward passes consumed by the run.
 
 The paper also reports broad benchmark accuracy and wall-clock throughput.

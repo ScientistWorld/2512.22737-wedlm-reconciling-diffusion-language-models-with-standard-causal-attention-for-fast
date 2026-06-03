@@ -97,6 +97,10 @@ def main() -> None:
     tokens_per_forward = (
         decode_tokens / decode_forwards if decode_forwards > 0 else 0.0
     )
+    decode_token_instances = decode_forwards * args.window_size
+    prefix_cacheability = (
+        decode_tokens / decode_token_instances if decode_token_instances > 0 else 0.0
+    )
 
     with predictions_path.open("w", encoding="utf-8") as handle:
         for item, output in zip(data, outputs):
@@ -120,8 +124,9 @@ def main() -> None:
         "pos_penalty": args.pos_penalty,
         "decode_tokens": decode_tokens,
         "decode_forwards": decode_forwards,
+        "decode_token_instances": decode_token_instances,
         "tokens_per_forward": tokens_per_forward,
-        "prefix_cacheability": tokens_per_forward,
+        "prefix_cacheability": min(prefix_cacheability, 1.0),
         "elapsed_seconds": elapsed,
     }
     metrics_path.write_text(json.dumps(metrics, indent=2), encoding="utf-8")

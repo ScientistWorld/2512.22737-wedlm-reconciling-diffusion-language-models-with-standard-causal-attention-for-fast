@@ -4,5 +4,5 @@
 action: submit
 gpus: 1
 test: true
-milestone: none
-notes: "GPU smoke job: run released WeDLM-7B-Instruct and one-by-one baseline on the curated reasoning benchmark, then write scoring/scores.json."
+milestone: method_runs
+notes: "Clean GPU rerun after fixing the scoring contract: run WeDLM-7B-Instruct and one-by-one baseline with 256 max tokens, then evaluate and validate scores."

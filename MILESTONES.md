@@ -25,4 +25,4 @@
 - Patched the method metadata writer and standalone evaluator, then submitted an end-to-end validation job before restoring `core_claim_plus`.
 
 ## Stop Justification
-- Pending patched end-to-end validation.
+- Completed at milestone `core_claim`.

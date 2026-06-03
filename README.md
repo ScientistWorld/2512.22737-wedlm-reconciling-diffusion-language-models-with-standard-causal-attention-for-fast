@@ -144,8 +144,9 @@ The curated reproduction experiment measures:
   text matches the target answer.
 - `tokens_per_forward`: generated decode tokens divided by decode forward
   passes, a hardware-independent proxy for parallel decoding efficiency.
-- `prefix_cacheability`: equal to `tokens_per_forward` for this benchmark,
-  representing how many final prefix tokens are committed per decode forward.
+- `prefix_cacheability`: generated decode tokens divided by estimated decode
+  token-instances processed in the active windows. This is a bounded proxy for
+  the paper's cache-hit probability definition.
 - `decode_forwards`: the number of decode forward passes consumed by the run.
 
 The paper also reports broad benchmark accuracy and wall-clock throughput.
@@ -199,6 +200,36 @@ efficiency through token/forward counters where possible.
 - Compute job `49d3d2b4-179` completed successfully with validation passing.
 - Added and evaluated an aggressive WeDLM operating point.
 - The aggressive setting preserved exact-answer accuracy while increasing committed tokens per forward and reducing decode forwards further than the conservative setting.
+
+</details>
+
+### Iteration 2: gpt-5.5
+- **Milestone**: `core_claim` | **Status**: error
+- **Working time**: 18m | **GPU**: 0.0h
+- **Jobs**: 4 total (3 completed, 1 failed)
+
+<details>
+<summary>Progress Log</summary>
+
+### [2026-06-02 23:48] - none
+- Started from the WeDLM paper and identified the central claim: causal-attention diffusion decoding should preserve answer quality while committing multiple tokens per decode forward.
+- Prepared workspace structure for method, baseline, data, evaluation, scripts, and scoring.
+
+### [2026-06-03 00:09] - method_runs
+- Vendored the official Tencent WeDLM implementation under `method/WeDLM`.
+- Added a curated reasoning benchmark, a WeDLM runner, a one-position-at-a-time baseline, and an evaluator that reads generated artifacts without importing `method/`.
+
+### [2026-06-03 00:18] - core_claim
+- Ran the released WeDLM-7B-Instruct decoder on the curated benchmark in a GPU job.
+- WeDLM preserved exact-answer accuracy while processing more than one generated token per decode forward versus the one-position baseline.
+
+### [2026-06-03 00:20] - core_claim_plus
+- Added and ran an aggressive WeDLM operating point to expose an additional quality-efficiency setting.
+- The expanded run completed successfully and `python validate.py --compare` passed.
+
+### [2026-06-03 00:37] - core_claim
+- Continuing audit found a scoring issue: local `prefix_cacheability` was duplicated from `tokens_per_forward`, but the paper defines cacheability as a bounded generated-token / processed-token-instance ratio.
+- Patched the method metadata writer and standalone evaluator, then submitted an end-to-end validation job before restoring `core_claim_plus`.
 
 </details>
 

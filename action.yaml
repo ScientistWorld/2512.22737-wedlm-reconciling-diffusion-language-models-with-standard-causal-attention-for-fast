@@ -4,5 +4,5 @@
 action: submit
 gpus: 1
 test: true
-milestone: method_runs
-notes: "Clean GPU rerun after fixing the scoring contract: run WeDLM-7B-Instruct and one-by-one baseline with 256 max tokens, then evaluate and validate scores."
+milestone: core_claim
+notes: "Expanded GPU test: rerun conservative WeDLM, aggressive WeDLM, and one-by-one baseline on the curated benchmark, then evaluate and validate the added operating point."

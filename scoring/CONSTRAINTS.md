@@ -80,7 +80,7 @@ ONLY WRITE ABOUT WHAT TO RESTRICT. NEVER WRITE ABOUT WHAT REMAINS OPEN.
 
 - Use the same curated prompt set in `data/curated_reasoning.jsonl` for local
   scores.
-- Do not increase `max_tokens` above 128 for the curated benchmark when
+- Do not increase `max_tokens` above 256 for the curated benchmark when
   comparing scores.
 - Report decoding counters from the method run; the evaluator must not rerun
   generation or synthesize efficiency numbers.

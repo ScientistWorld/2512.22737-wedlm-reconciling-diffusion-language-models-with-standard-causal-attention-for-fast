@@ -5,6 +5,9 @@ set -euo pipefail
 
 cd /home/user
 
+rm -rf outputs/wedlm_curated outputs/wedlm_one_by_one
+rm -f scoring/scores.json
+
 bash scripts/method.sh
 bash scripts/baseline.sh
 bash scripts/evaluate.sh

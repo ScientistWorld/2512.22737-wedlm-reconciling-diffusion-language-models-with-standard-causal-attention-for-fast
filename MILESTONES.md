@@ -1,6 +1,6 @@
 # Reproduction Milestones
 
-**Current: core_claim**
+**Current: core_claim_plus**
 
 ## Progress Log
 
@@ -19,5 +19,10 @@
 - Compute job `8a75d279-d47` completed successfully with validation passing.
 - On the curated benchmark, WeDLM matched the one-position baseline's exact-answer accuracy while committing about three tokens per decode forward.
 - This demonstrates the core claim at small scale: cache-friendly parallel decoding improves hardware-independent decoding efficiency without losing task accuracy.
+
+### [2026-06-03 00:40] - core_claim_plus
+- Compute job `49d3d2b4-179` completed successfully with validation passing.
+- Added and evaluated an aggressive WeDLM operating point.
+- The aggressive setting preserved exact-answer accuracy while increasing committed tokens per forward and reducing decode forwards further than the conservative setting.
 
 ## Stop Justification

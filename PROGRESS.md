@@ -18,11 +18,12 @@
 - Job `8a75d279-d47` completed successfully after the fix.
 - Clean WeDLM result: exact-answer accuracy 1.000, tokens per forward 3.074, decode forwards 258.
 - Clean one-position baseline result: exact-answer accuracy 1.000, tokens per forward 1.000, decode forwards 845.
+- Job `49d3d2b4-179` completed successfully with the added aggressive operating point.
+- Aggressive WeDLM result: exact-answer accuracy 1.000, tokens per forward 4.843, decode forwards 172.
 
 ## Remaining
 
-- Submit an expanded run with an additional aggressive operating point.
-- Inspect the refreshed `scoring/scores.json` after the job and update the milestone if the additional setting succeeds.
+- Higher milestones would require broad benchmark reproduction on GSM8K/MATH/code tasks or more paper ablations. The current environment is packaged and validated for the core quality-efficiency claim and one additional operating point.
 
 ## Issues
 
@@ -32,6 +33,7 @@
 - Removed raw wall-clock throughput from the reference-only streaming ablation metric, retaining the paper's relative speedup instead.
 - Fixed the evaluator to write only metrics declared for `curated_math_quality_efficiency`.
 - Added a second WeDLM operating point to test the quality-efficiency trade-off beyond the minimum core-claim setting.
+- Expanded run succeeded and validates the additional operating point.
 
 ## Deviations from Paper
 

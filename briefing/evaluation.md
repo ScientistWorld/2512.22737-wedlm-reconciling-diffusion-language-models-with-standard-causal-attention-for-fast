@@ -7,8 +7,6 @@ imports from `method/`.
 
 - `exact_answer_accuracy`: fraction of curated examples where the final extracted
   number in the generated text matches the target answer. Higher is better.
-- `gsm8k_accuracy`: fraction of GSM8K examples where the final extracted number
-  in the generated text matches the target answer. Higher is better.
 - `tokens_per_forward`: generated decode tokens divided by decode forward
   passes. Higher is better and represents a hardware-independent proxy for
   parallel decoding efficiency.
@@ -30,12 +28,13 @@ imports from `method/`.
 
 The baseline score in this workspace represents sequential one-token progress.
 A submitted method should match baseline answer quality while improving useful
-tokens committed per decoding forward. The curated arithmetic split is a fast
-smoke test; `gsm8k_small_quality_efficiency` is the harder local target.
+tokens committed per decoding forward. The curated arithmetic split is the
+current validated local target.
 
 `scoring/reference.json` also records the paper's reported broad benchmark
-quality and efficiency targets for context. Raw wall-clock speed is not used as
-the local primary score because GPU hardware varies across jobs.
+quality and efficiency context. Paper wall-clock speedup values have zero gym
+coefficient; local efficiency scoring uses token and forward counters because
+GPU hardware varies across jobs.
 
 ## Evaluation Protocol
 

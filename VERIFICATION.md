@@ -2,48 +2,45 @@
 
 ## Initial Assessment
 
-The workspace started at `core_claim_plus` with a working WeDLM reproduction,
-existing GPU-run artifacts, and passing validation. The claimed milestone is
-justified: the official method runs on the curated benchmark, preserves final
-answer quality, and demonstrates improved hardware-independent decoding
-efficiency over the sequential baseline at two operating points.
+The workspace started at `core_claim_plus` with working WeDLM artifacts on the
+curated arithmetic benchmark. The official method and one-position baseline are
+present, `eval/` reads prediction artifacts rather than importing from
+`method/`, and the current `scores.json` validates against `reference.json`.
 
 ## Issues Found
 
-- **Minor:** `briefing/evaluation.md` and `scoring/EXPERIMENTS.md` contained
-  method-specific script references and wording that was unnecessary for
-  from-scratch agents.
-- **Minor:** `briefing/problem.md` listed `answer` as a method output field even
-  though the evaluator should use canonical labels, not method-supplied labels.
-- **Minor:** The local curated scoring coefficients underweighted answer
-  accuracy. Because the current benchmark accuracy is saturated, efficiency
-  gains could otherwise compensate too easily for quality regressions.
+- **Minor:** The newly prepared GSM8K slice was listed as an active target in
+  documentation and `reference.json`, but no GSM8K artifacts or scores had been
+  produced.
+- **Minor:** Paper wall-clock speedup metrics in `reference.json` had nonzero
+  coefficients. They are useful context, but should not affect gym scoring
+  because runtime depends on hardware.
+- **Minor:** Root and package directories contained generated Python cache files.
 
 ## Fixes Applied
 
-- Reworded method-agnostic briefing and experiment documentation to describe
-  only the artifact contract and high-level experiment purpose.
-- Clarified that canonical answers are loaded by the evaluator from
-  `data/curated_reasoning.jsonl` and that any answer field in predictions is
-  ignored.
-- Increased the curated accuracy coefficient and aligned integrity/efficiency
-  coefficients so quality preservation is the dominant scoring constraint.
-- Re-ran `bash scripts/evaluate.sh`, `python validate.py --compare`, shell
-  syntax checks, and Python compilation checks; validation passes.
-- Verified the Hugging Face model config URL resolves successfully and that
-  `scripts/download.sh` is idempotent and free of `shared/` references.
+- Removed the unrun GSM8K experiment from the active scored target while leaving
+  the data and scripts as an optional future extension.
+- Aligned `scripts/run.sh` and `scripts/reproduce.sh` with the validated
+  curated scoring surface.
+- Set paper wall-clock speedup metric coefficients to `0.0`; local scored
+  efficiency metrics are token/forward counters and decode-forward counts.
+- Cleaned method-agnostic documentation so `problem.md`, `evaluation.md`, and
+  `EXPERIMENTS.md` describe the task and scoring without exposing method
+  internals.
+- Removed generated Python cache files and re-ran lightweight validation.
 
 ## Final Judgment
 
-The workspace is ready to serve as a research gym. Improve-mode agents can use
-the vendored method and prior results, while from-scratch agents can rely on the
-method-agnostic problem, data, evaluation, constraints, and direction files. The
-main limitation is scale: the local benchmark is a small curated proxy rather
-than the paper's broad GSM8K/MATH/code benchmark suite, so it is suitable for
-`core_claim_plus` but not higher milestones.
+The workspace is ready to serve as a research gym for the validated curated
+quality-efficiency benchmark. Improve-mode agents can use the vendored method
+and prior artifacts; from-scratch agents can use the problem, data, evaluator,
+constraints, and direction files without depending on the paper implementation.
+The main limitation is scale: answer accuracy is saturated on the curated slice,
+so the strongest competition signal is hardware-independent decoding efficiency
+under fixed answer quality.
 
 - Milestone: core_claim_plus
 - Ready for gym use: yes
 - Confidence: medium
-- Key limitation: small curated benchmark with saturated answer accuracy; the
-  useful competition signal is primarily decoding efficiency under fixed quality.
+- Key limitation: small curated benchmark with saturated answer accuracy.

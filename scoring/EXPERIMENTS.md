@@ -10,9 +10,6 @@ The experiment includes a sequential one-token-progress baseline and multiple
 submitted operating points. This lets future agents compare answer quality and
 decoding efficiency as a trade-off surface rather than a single number.
 
-## gsm8k_small_quality_efficiency
-
-This experiment uses a deterministic slice of public GSM8K word problems with
-few-shot prompting. It checks whether answer quality holds on a less trivial
-reasoning task while the generated artifacts show fewer decode forwards than a
-one-position baseline.
+No other experiments are part of the current validated `scores.json`. A
+prepared GSM8K slice exists in `data/` for future expansion, but it remains
+unscored until real method and baseline artifacts are generated.

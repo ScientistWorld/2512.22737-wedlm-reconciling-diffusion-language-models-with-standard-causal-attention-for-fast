@@ -2,15 +2,15 @@
 
 ## Data
 
-Use the same tracked prompt sets in `data/curated_reasoning.jsonl` and
-`data/gsm8k_small.jsonl` for local scores. Do not add examples, remove
-examples, or train/evaluate on the answer field outside the evaluator.
+Use the tracked prompt set in `data/curated_reasoning.jsonl` for local scores.
+Do not add examples, remove examples, or train/evaluate on the answer field
+outside the evaluator.
 
 ## Generation Budget
 
-Do not increase `max_tokens` above 256 for the curated benchmark or above 384
-for the GSM8K slice when comparing scores. Longer completions could improve
-final-number extraction while changing the benchmark difficulty.
+Do not increase `max_tokens` above 256 for the curated benchmark when comparing
+scores. Longer completions could improve final-number extraction while changing
+the benchmark difficulty.
 
 ## Evaluation Artifacts
 
@@ -30,9 +30,8 @@ counters.
 
 ## Compliance Checklist
 
-- [ ] Local scores use `data/curated_reasoning.jsonl` and
-  `data/gsm8k_small.jsonl` unchanged.
-- [ ] `max_tokens` is at most 256 for curated arithmetic and 384 for GSM8K.
+- [ ] Local scores use `data/curated_reasoning.jsonl` unchanged.
+- [ ] `max_tokens` is at most 256 for curated arithmetic.
 - [ ] `generation_metrics.json` counters come from the method run.
 - [ ] `scripts/evaluate.sh` reads artifacts and does not generate text.
 - [ ] Prompt formatting uses the relevant tokenizer chat template.

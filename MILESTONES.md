@@ -32,5 +32,10 @@
 - Generalized the artifact evaluator to group outputs by experiment while remaining independent of `method/`.
 - Added GSM8K streaming and one-position baseline scripts; the GSM8K result is not claimed yet and is pending the next GPU job.
 
+### [2026-06-04 14:30] - core_claim_plus
+- Final verification found no completed GSM8K artifacts, so the unrun GSM8K slice was removed from the active scoring target and left as an optional extension.
+- Retained `core_claim_plus` based on the validated curated quality-efficiency benchmark with conservative and aggressive operating points.
+- Confirmed the active benchmark uses hardware-independent token/forward counters rather than scored wall-clock speed metrics.
+
 ## Stop Justification
-- Previous completion was at milestone `core_claim_plus`; the workflow is reopened to strengthen the benchmark with GSM8K before any final stop signal.
+- Final verified milestone is `core_claim_plus`. The workspace is usable as a gym for the validated curated quality-efficiency benchmark; broader GSM8K/MATH/code coverage remains future work.

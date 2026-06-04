@@ -1,5 +1,3 @@
 action: done
-gpus: 0
-test: false
 milestone: core_claim_plus
-notes: "Final verification passed; documentation and scoring incentives tightened for gym use."
+notes: "Final verification passed; active gym scoring is the validated curated quality-efficiency benchmark, with GSM8K left as an optional unscored extension."

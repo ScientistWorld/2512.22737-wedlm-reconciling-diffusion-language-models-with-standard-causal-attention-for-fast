@@ -6,11 +6,10 @@ How can a language-generation system produce high-quality answers while
 increasing the amount of useful generated text obtained from each decoding
 forward pass?
 
-The benchmark focuses on short math and structured-reasoning prompts, with both
-a fast curated arithmetic set and a harder small GSM8K slice. A submitted method
-receives a prompt, generates normal text, and is evaluated on whether the final
-numeric answer is correct and whether its decoding counters show useful
-parallel progress.
+The validated benchmark focuses on short math and structured-reasoning prompts
+from a fast curated arithmetic set. A submitted method receives a prompt,
+generates normal text, and is evaluated on whether the final numeric answer is
+correct and whether its decoding counters show useful parallel progress.
 
 ## Why It Matters
 

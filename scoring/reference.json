@@ -72,6 +72,11 @@
       "primary_metric": "exact_answer_accuracy",
       "metrics": {
         "exact_answer_accuracy": {"higher_is_better": true, "coefficient": 1.0},
+        "slice_coverage": {
+          "higher_is_better": true,
+          "coefficient": 0.2,
+          "description": "Fraction of expected curated prompts with prediction artifacts; catches methods that skip difficult cases while preserving the evaluation contract."
+        },
         "tokens_per_forward": {"higher_is_better": true, "coefficient": 0.8},
         "prefix_cacheability": {"higher_is_better": true, "coefficient": 0.8},
         "decode_forwards": {"higher_is_better": false, "coefficient": -0.2}

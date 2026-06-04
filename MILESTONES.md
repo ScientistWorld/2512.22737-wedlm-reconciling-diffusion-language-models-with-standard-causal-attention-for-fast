@@ -18,4 +18,3 @@
 
 ## Stop Justification
 - Completed at milestone `core_claim_plus`.
-- Higher milestones would require broader benchmark reproduction or additional paper ablations beyond the current curated, compute-budgeted gym.

@@ -64,9 +64,11 @@ Methods write `predictions.jsonl` with one row per example:
 
 - `task_id`
 - `prompt`
-- `answer`
 - `generation`
 - `method`
+
+The evaluator loads canonical answers from the tracked dataset. It ignores any
+answer field a method includes in its prediction artifact.
 
 Generation metadata should also be written as `generation_metrics.json` when
 the method can expose decoding counters.
@@ -136,12 +138,20 @@ imports from `method/`.
   bounded proxy for the paper's cache-hit probability definition.
 - `decode_forwards`: number of decode forward passes consumed by the run. Lower
   is better when answer quality is held fixed.
+- `slice_coverage`: fraction of canonical examples represented exactly once in
+  the submitted artifact. Higher is better.
+- `prompt_match_rate`: fraction of submitted rows whose prompt text matches the
+  canonical task prompt. Higher is better.
+- `artifact_accounting_consistency`: consistency between emitted token IDs and
+  reported decoding counters. Higher is better.
+- `arithmetic_trace_validity`: fraction of simple numeric equations in the
+  generated reasoning trace that evaluate correctly. Higher is better.
 
 ## Baselines and Targets
 
-The local baseline is a one-position-at-a-time decoding run with the same model
-and prompt format. The reproduced method is expected to match the baseline's
-answer quality while committing more generated tokens per forward.
+The baseline score in this workspace represents sequential one-token progress.
+A submitted method should match baseline answer quality while improving useful
+tokens committed per decoding forward.
 
 `scoring/reference.json` also records the paper's reported broad benchmark
 quality and efficiency targets for context. Raw wall-clock speed is not used as
@@ -149,17 +159,18 @@ the local primary score because GPU hardware varies across jobs.
 
 ## Evaluation Protocol
 
-Run generation first with `scripts/method.sh`, `scripts/method_aggressive.sh`,
-or `scripts/baseline.sh`. Then run:
+Run generation first so each method writes `outputs/<method>/predictions.jsonl`
+and `outputs/<method>/generation_metrics.json`. Then run:
 
 ```bash
 bash scripts/evaluate.sh
 python validate.py --compare
 ```
 
-The evaluator recomputes answer accuracy from `predictions.jsonl` and reads
-decoding counters from `generation_metrics.json`. It must not rerun generation
-or synthesize method outputs.
+The evaluator recomputes answer accuracy against canonical labels from
+`data/curated_reasoning.jsonl` and reads decoding counters from
+`generation_metrics.json`. It must not rerun generation or synthesize method
+outputs.
 
 ---
 
@@ -386,6 +397,39 @@ or synthesize method outputs.
 - Confirmed the reproduced method invokes the vendored official WeDLM engine and retains the paper's streaming parallel decoding mechanics.
 - Confirmed `bash scripts/evaluate.sh` works standalone from existing artifacts and `python validate.py --compare` passes.
 - Restored the milestone to `core_claim_plus` after the reset audit; no concrete defect was found that required code changes.
+
+</details>
+
+### Iteration 8: gpt-5.5 (verifier)
+- **Milestone**: `core_claim_plus` | **Status**: done
+- **Working time**: 8m | **GPU**: 0.0h
+- **Jobs**: 6 total (5 completed, 1 failed)
+
+<details>
+<summary>Progress Log</summary>
+
+### [2026-06-04 13:44] - core_claim_plus
+- Validated that the workspace runs the official WeDLM engine with streaming parallel decoding, not a surrogate implementation.
+- Reproduced the core quality-efficiency claim on the curated arithmetic benchmark: WeDLM and the one-position baseline both reached 1.000 exact-answer accuracy, while WeDLM reduced decode forwards from 845 to 258.
+- Added and validated a second aggressive WeDLM operating point with 1.000 exact-answer accuracy and 172 decode forwards, demonstrating an additional point on the quality-efficiency trade-off.
+- `python validate.py --compare` passes with the current `scoring/scores.json`.
+
+### [2026-06-04 13:47] - core_claim_plus
+- Continuation audit rechecked `method/`, `baseline/`, `eval/`, scripts, briefing files, scoring files, and the environment definition.
+- Confirmed the reproduced method invokes the vendored official WeDLM engine and retains the paper's streaming parallel decoding mechanics.
+- Confirmed `bash scripts/evaluate.sh` works standalone from existing artifacts and `python validate.py --compare` passes.
+- Restored the milestone to `core_claim_plus` after the reset audit; no concrete defect was found that required code changes.
+
+### [2026-06-04 14:14] - core_claim_plus
+- Tightened the reusable evaluator to score against canonical tracked labels instead of method-supplied answers.
+- Added artifact-integrity and arithmetic-trace metrics to `scoring/scores.json`.
+- Made `scripts/evaluate.sh` discover arbitrary future output directories and expanded `scripts/reproduce.sh` to run the full validation sequence.
+- Re-ran `bash scripts/evaluate.sh`, `bash scripts/evaluate_train.sh`, `bash scripts/evaluate_test.sh`, and `python validate.py --compare`; all passed.
+
+### [2026-06-04 14:16] - core_claim_plus
+- Final verification confirmed method/problem separation, reusable evaluation, self-contained download script, and train/test evaluator wiring.
+- Cleaned method-agnostic documentation wording and adjusted curated scoring coefficients so answer quality dominates efficiency trade-offs.
+- Wrote `VERIFICATION.md`; `python validate.py --compare` passes.
 
 </details>
 

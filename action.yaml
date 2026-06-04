@@ -2,4 +2,4 @@ action: done
 gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "Packaging audit complete: verified public WeDLM download path and removed a blanket nested data/ ignore."
+notes: "Completed core_claim_plus reproduction and tightened reusable evaluator to use canonical labels plus artifact-integrity metrics; validation passes."

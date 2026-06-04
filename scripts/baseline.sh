@@ -3,7 +3,7 @@
 
 set -euo pipefail
 
-cd /home/user
+cd "$(dirname "$0")/.."
 
 MODEL_PATH="${MODEL_PATH:-data/downloads/WeDLM-7B-Instruct}"
 python baseline/run_one_by_one.py \

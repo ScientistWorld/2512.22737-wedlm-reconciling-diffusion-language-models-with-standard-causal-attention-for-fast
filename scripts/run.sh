@@ -3,7 +3,7 @@
 
 set -euo pipefail
 
-cd /home/user
+cd "$(dirname "$0")/.."
 
 rm -rf outputs/wedlm_curated outputs/wedlm_aggressive outputs/wedlm_one_by_one
 rm -f scoring/scores.json scoring/scores_train.json scoring/scores_test.json

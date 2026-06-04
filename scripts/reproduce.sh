@@ -3,9 +3,12 @@
 
 set -euo pipefail
 
-cd /home/user
+cd "$(dirname "$0")/.."
 
 bash scripts/method.sh
 bash scripts/method_aggressive.sh
 bash scripts/baseline.sh
 bash scripts/evaluate.sh
+bash scripts/evaluate_train.sh
+bash scripts/evaluate_test.sh
+python validate.py --compare

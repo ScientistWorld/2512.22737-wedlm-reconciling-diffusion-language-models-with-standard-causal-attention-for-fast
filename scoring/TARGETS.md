@@ -9,6 +9,9 @@ quality while improving hardware-independent decoding efficiency.
 - **Benefit metric:** `tokens_per_forward` (higher is better)
 - **Constraint metric:** `prefix_cacheability` (higher is better, reported as a
   bounded cache-reuse proxy)
+- **Artifact-integrity metrics:** `slice_coverage`, `prompt_match_rate`, and
+  `artifact_accounting_consistency` (higher is better)
+- **Reasoning-trace metric:** `arithmetic_trace_validity` (higher is better)
 - **Cost metric:** `decode_forwards` (lower is better)
 
 Evaluate by running generation to produce `outputs/*/predictions.jsonl` and

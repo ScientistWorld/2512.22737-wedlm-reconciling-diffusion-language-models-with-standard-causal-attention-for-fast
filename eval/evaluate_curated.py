@@ -12,6 +12,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ANSWER_RE = re.compile(r"-?\d+(?:\.\d+)?")
+EQUATION_RE = re.compile(
+    r"(?P<a>-?\d+(?:\.\d+)?)\s*"
+    r"(?P<op>[+*/-])\s*"
+    r"(?P<b>-?\d+(?:\.\d+)?)\s*=\s*"
+    r"(?P<c>-?\d+(?:\.\d+)?)"
+)
 
 
 def read_jsonl(path: Path) -> list[dict]:
@@ -44,6 +50,35 @@ def is_correct(generation: str, answer: str) -> bool:
     return bool(numbers) and numbers[-1] == str(answer)
 
 
+def arithmetic_trace_validity(generation: str) -> tuple[int, int]:
+    valid = 0
+    total = 0
+    for match in EQUATION_RE.finditer(generation.replace(",", "")):
+        total += 1
+        a = Decimal(match.group("a"))
+        b = Decimal(match.group("b"))
+        c = Decimal(match.group("c"))
+        op = match.group("op")
+        if op == "+":
+            pred = a + b
+        elif op == "-":
+            pred = a - b
+        elif op == "*":
+            pred = a * b
+        elif op == "/" and b != 0:
+            pred = a / b
+        else:
+            continue
+        if pred == c:
+            valid += 1
+    return valid, total
+
+
+def canonical_by_task(path: Path) -> dict[str, dict]:
+    rows = read_jsonl(path)
+    return {row["task_id"]: row for row in rows}
+
+
 def evaluate_method(output_dir: Path) -> tuple[str, dict]:
     predictions_path = output_dir / "predictions.jsonl"
     metrics_path = output_dir / "generation_metrics.json"
@@ -53,9 +88,36 @@ def evaluate_method(output_dir: Path) -> tuple[str, dict]:
         "method", predictions[0].get("method", output_dir.name) if predictions else output_dir.name
     )
 
-    correct = sum(is_correct(item.get("generation", ""), item["answer"]) for item in predictions)
+    canonical = canonical_by_task(ROOT / "data" / "curated_reasoning.jsonl")
+    seen_ids = [item.get("task_id") for item in predictions]
+    unique_seen_ids = set(seen_ids)
+    expected_ids = set(canonical)
+
+    correct = 0
+    for item in predictions:
+        task = canonical.get(item.get("task_id"))
+        if task and is_correct(item.get("generation", ""), task["answer"]):
+            correct += 1
     total = len(predictions)
     exact_answer_accuracy = correct / total if total else 0.0
+    trace_valid = 0
+    trace_total = 0
+    for item in predictions:
+        valid, count = arithmetic_trace_validity(item.get("generation", ""))
+        trace_valid += valid
+        trace_total += count
+    arithmetic_validity = trace_valid / trace_total if trace_total else 0.0
+
+    slice_coverage = (
+        len(unique_seen_ids & expected_ids) / len(expected_ids) if expected_ids else 0.0
+    )
+    prompt_matches = 0
+    for item in predictions:
+        task = canonical.get(item.get("task_id"))
+        if task and item.get("prompt") == task["prompt"]:
+            prompt_matches += 1
+    prompt_match_rate = prompt_matches / total if total else 0.0
+
     tokens_per_forward = float(generation_metrics.get("tokens_per_forward", 0.0))
     decode_forwards = int(generation_metrics.get("decode_forwards", 0))
     decode_tokens = int(generation_metrics.get("decode_tokens", 0))
@@ -68,9 +130,17 @@ def evaluate_method(output_dir: Path) -> tuple[str, dict]:
         if decode_token_instances > 0
         else float(generation_metrics.get("prefix_cacheability", 0.0))
     )
+    emitted_token_count = sum(len(item.get("token_ids", [])) for item in predictions)
+    artifact_accounting_consistency = (
+        1.0 if decode_tokens == emitted_token_count else 0.0
+    )
 
     return method, {
         "exact_answer_accuracy": exact_answer_accuracy,
+        "arithmetic_trace_validity": arithmetic_validity,
+        "slice_coverage": slice_coverage,
+        "prompt_match_rate": prompt_match_rate,
+        "artifact_accounting_consistency": artifact_accounting_consistency,
         "tokens_per_forward": tokens_per_forward,
         "prefix_cacheability": prefix_cacheability,
         "decode_forwards": decode_forwards,

@@ -3,7 +3,7 @@
 
 set -euo pipefail
 
-cd /home/user
+cd "$(dirname "$0")/.."
 mkdir -p scoring
 
 OUTPUT_DIRS=()

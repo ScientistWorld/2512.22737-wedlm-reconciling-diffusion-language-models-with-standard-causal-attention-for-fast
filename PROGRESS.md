@@ -25,6 +25,9 @@
 - Job `5849058a-943` reran the standard WeDLM setting, aggressive WeDLM setting, one-position baseline, evaluator, and `python validate.py --compare` successfully after fixing the cacheability proxy.
 - Final validated scores: standard WeDLM 1.000 exact-answer accuracy, 3.074 tokens/forward, 258 decode forwards; aggressive WeDLM 1.000 exact-answer accuracy, 4.843 tokens/forward, 172 decode forwards; one-position baseline 1.000 exact-answer accuracy, 1.000 token/forward, 845 decode forwards.
 - Continuation audit reran `bash scripts/evaluate.sh` and `python validate.py --compare`; both passed using the existing method artifacts.
+- Packaging audit reran `bash scripts/evaluate.sh`, `bash scripts/evaluate_train.sh`,
+  `bash scripts/evaluate_test.sh`, and `python validate.py --compare` after
+  tightening canonical-label and artifact-integrity scoring; all passed.
 
 ## Remaining
 
@@ -49,6 +52,15 @@
   official WeDLM algorithm rather than a surrogate, `scripts/evaluate.sh` works
   standalone, and validation passes after cleaning template text from the
   briefing and scoring docs.
+- Fixed an evaluation contract issue where curated accuracy trusted the answer
+  field emitted in method artifacts. The evaluator now loads canonical answers
+  and prompts from `data/curated_reasoning.jsonl`.
+- Added `arithmetic_trace_validity`, `slice_coverage`, `prompt_match_rate`, and
+  `artifact_accounting_consistency` to the standalone curated evaluator and
+  regenerated `scoring/scores.json`.
+- Made `scripts/evaluate.sh` discover arbitrary output directories and expanded
+  `scripts/reproduce.sh` to run train/test evaluators plus `validate.py
+  --compare`.
 
 ## Deviations from Paper
 

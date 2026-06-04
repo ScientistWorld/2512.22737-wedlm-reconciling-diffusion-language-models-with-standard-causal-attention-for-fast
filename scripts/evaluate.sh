@@ -3,13 +3,15 @@
 
 set -euo pipefail
 
-cd /home/user
+cd "$(dirname "$0")/.."
 mkdir -p scoring
 
 OUTPUT_DIRS=()
-[ -f outputs/wedlm_curated/predictions.jsonl ] && OUTPUT_DIRS+=(outputs/wedlm_curated)
-[ -f outputs/wedlm_aggressive/predictions.jsonl ] && OUTPUT_DIRS+=(outputs/wedlm_aggressive)
-[ -f outputs/wedlm_one_by_one/predictions.jsonl ] && OUTPUT_DIRS+=(outputs/wedlm_one_by_one)
+if [ -d outputs ]; then
+  while IFS= read -r dir; do
+    OUTPUT_DIRS+=("$dir")
+  done < <(find outputs -mindepth 2 -maxdepth 2 -type f -name predictions.jsonl -printf '%h\n' | sort)
+fi
 
 if [ "${#OUTPUT_DIRS[@]}" -eq 0 ]; then
   echo "No prediction artifacts found under outputs/." >&2

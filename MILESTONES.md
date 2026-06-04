@@ -16,5 +16,11 @@
 - Confirmed `bash scripts/evaluate.sh` works standalone from existing artifacts and `python validate.py --compare` passes.
 - Restored the milestone to `core_claim_plus` after the reset audit; no concrete defect was found that required code changes.
 
+### [2026-06-04 14:14] - core_claim_plus
+- Tightened the reusable evaluator to score against canonical tracked labels instead of method-supplied answers.
+- Added artifact-integrity and arithmetic-trace metrics to `scoring/scores.json`.
+- Made `scripts/evaluate.sh` discover arbitrary future output directories and expanded `scripts/reproduce.sh` to run the full validation sequence.
+- Re-ran `bash scripts/evaluate.sh`, `bash scripts/evaluate_train.sh`, `bash scripts/evaluate_test.sh`, and `python validate.py --compare`; all passed.
+
 ## Stop Justification
 - Completed at milestone `core_claim_plus`.

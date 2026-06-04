@@ -38,4 +38,4 @@
 - Confirmed the active benchmark uses hardware-independent token/forward counters rather than scored wall-clock speed metrics.
 
 ## Stop Justification
-- Final verified milestone is `core_claim_plus`. The workspace is usable as a gym for the validated curated quality-efficiency benchmark; broader GSM8K/MATH/code coverage remains future work.
+- Completed at milestone `core_claim_plus`.

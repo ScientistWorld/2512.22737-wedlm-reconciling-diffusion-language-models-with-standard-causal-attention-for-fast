@@ -94,15 +94,20 @@
         }
       }
     },
-    "curated_math_quality_efficiency": {
-      "description": "Workspace reproduction benchmark: exact answers on curated arithmetic prompts plus hardware-independent decoding efficiency.",
-      "weight": 0.15,
-      "primary_metric": "exact_answer_accuracy",
-      "metrics": {
+      "curated_math_quality_efficiency": {
+        "description": "Workspace reproduction benchmark: exact answers on curated arithmetic prompts plus hardware-independent decoding efficiency.",
+        "weight": 0.15,
+        "primary_metric": "tokens_per_forward",
+        "metrics": {
         "exact_answer_accuracy": {
           "higher_is_better": true,
           "coefficient": 1.0,
           "description": "Exact final-answer accuracy on the curated arithmetic prompts."
+        },
+        "arithmetic_trace_validity": {
+          "higher_is_better": true,
+          "coefficient": 0.4,
+          "description": "Fraction of explicit numeric arithmetic equations in the generated reasoning trace that evaluate correctly."
         },
         "slice_coverage": {
           "higher_is_better": true,

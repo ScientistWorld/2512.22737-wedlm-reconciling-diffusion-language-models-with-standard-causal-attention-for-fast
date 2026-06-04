@@ -1,4 +1,4 @@
-action: submit
+action: done
 gpus: 0
 test: false
-notes: "Rerun split scoring after slice-local efficiency metrics and arithmetic trace validity fix."
+notes: "Deterministic odd/even task split; 24 train metric values, 24 test metric values; primary tokens_per_forward close across slices (aggressive 4.857 train vs 4.835 test, instruct 3.069 vs 3.076, one_by_one 1.0 vs 1.0); exact accuracy/coverage saturated but trace validity and efficiency distinguish methods."

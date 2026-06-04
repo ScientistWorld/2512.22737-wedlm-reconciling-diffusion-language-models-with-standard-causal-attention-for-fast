@@ -1,29 +1,21 @@
 # Problem Definition
 
-What problem does this paper address? Write this so that someone with no knowledge of the paper can understand what needs to be solved and how success is measured.
-
-Do NOT describe the paper's method or solution here — only the problem itself. Think about if a future scientist agent try to solve this problem from scratch without knowing what approach the paper took. If you leak the solution, you compromise the benchmark.
-
 ## Research Question
 
-<!-- What problem or challenge does this paper tackle? What gap in existing work does it address? -->
+How can a language-generation system produce high-quality answers while
+increasing the amount of useful generated text obtained from each decoding
+forward pass?
+
+The benchmark focuses on short math and structured-reasoning prompts. A
+submitted method receives a prompt, generates normal text, and is evaluated on
+whether the final numeric answer is correct and whether its decoding counters
+show useful parallel progress.
 
 ## Why It Matters
 
-<!-- Why is this problem important? What would a good solution enable? Make it short -->
-
-## Success Criteria
-
-<!-- What would a successful solution look like? What properties should it have? This is about the goal, not the paper's specific approach. Make it short -->
-## Problem
-
-Generate text from a prompt while preserving answer quality and improving the
-amount of useful work obtained from each decoding forward pass.
-
-The benchmark focuses on math and structured reasoning prompts, because the
-paper argues that low- and medium-entropy generations allow multiple tokens to
-be accepted per decoding iteration. A submitted method must produce normal text
-answers and write prediction artifacts in the expected JSONL format.
+Autoregressive generation normally advances one token at a time. A successful
+system that preserves quality while committing multiple useful tokens per
+forward can reduce inference cost without changing the user-facing task.
 
 ## Inputs
 
@@ -31,7 +23,7 @@ Each example contains:
 
 - `task_id`: stable example identifier
 - `prompt`: user-facing prompt text
-- `answer`: expected final numeric answer for curated evaluation
+- `answer`: expected final numeric answer
 
 ## Outputs
 
@@ -45,3 +37,10 @@ Methods write `predictions.jsonl` with one row per example:
 
 Generation metadata should also be written as `generation_metrics.json` when
 the method can expose decoding counters.
+
+## Success Criteria
+
+A successful method should maintain exact final-answer accuracy while improving
+hardware-independent decoding-efficiency metrics such as generated tokens per
+decode forward. Efficiency numbers must come from the generation run itself,
+not from evaluator-side synthesis.

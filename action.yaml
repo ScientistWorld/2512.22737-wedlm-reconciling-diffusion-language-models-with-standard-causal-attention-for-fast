@@ -3,4 +3,4 @@
 # only after your turn ends. Sleeping blocks the entire pipeline.
 action: done
 milestone: core_claim_plus
-notes: "Completed after job 5849058a-943 validated the patched cacheability metric, WeDLM conservative and aggressive runs, one-position baseline, evaluator, and validate.py --compare end to end."
+notes: "Continuation audit restored core_claim_plus: verified official WeDLM implementation, standalone evaluator, real job-derived scores, cleaned briefing/scoring templates, and reran validate.py --compare successfully."

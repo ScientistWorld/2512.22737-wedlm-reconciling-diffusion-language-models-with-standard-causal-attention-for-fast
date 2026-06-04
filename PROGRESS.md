@@ -40,6 +40,10 @@
 - Job `5849058a-943` reran the method, aggressive setting, one-position
   baseline, evaluator, and `python validate.py --compare` successfully after
   the cacheability fix, restoring `core_claim_plus`.
+- Continuation audit on 2026-06-04 confirmed that the implementation is the
+  official WeDLM algorithm rather than a surrogate, `scripts/evaluate.sh` works
+  standalone, and validation passes after cleaning template text from the
+  briefing and scoring docs.
 
 ## Deviations from Paper
 

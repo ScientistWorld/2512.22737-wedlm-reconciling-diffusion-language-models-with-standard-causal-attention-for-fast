@@ -28,5 +28,9 @@
 - Job `5849058a-943` completed successfully after the cacheability fix.
 - The released WeDLM decoder, aggressive operating point, one-position baseline, reusable evaluator, and `python validate.py --compare` all passed end to end.
 
+### [2026-06-04 13:42] - core_claim_plus
+- Audited the continuation workspace: the method uses the official WeDLM engine, the evaluator reads artifacts without importing `method/`, and reproduced scores come from job outputs.
+- Cleaned leftover template text from briefing and scoring documentation, then reran `python validate.py --compare` successfully.
+
 ## Stop Justification
 - Completed at milestone `core_claim_plus`: the environment demonstrates the paper's core quality-efficiency claim on a curated benchmark and adds an additional operating point after the corrected cacheability metric was validated.

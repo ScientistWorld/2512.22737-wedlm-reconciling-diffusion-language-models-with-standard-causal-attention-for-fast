@@ -1,34 +1,41 @@
 # Evaluation
 
-How success is measured. Describe only the metrics, targets, and evaluation procedure — do NOT describe the paper's method or how they achieved these results. Think of this as a general evaluation protocal for other scientists trying to solve the same problem, where they should not see this paper's solution.
-
 ## Metrics
-
-<!-- What metrics are used? How are they computed? What does higher/lower mean? -->
-
-## Baselines and Targets
-
-<!-- What performance levels exist as reference points? Include the paper's reported numbers as targets, and any standard baselines. A scientist agent should know what "good" looks like. -->
-
-## Evaluation Protocol
-
-<!-- How should evaluation be run? What data split, what conditions? Any important details about how to compare fairly (e.g., fixed seeds, specific test sets, averaging over runs). -->
-## Evaluation
 
 The reusable evaluator reads generation artifacts under `outputs/` and never
 imports from `method/`.
 
-The curated reproduction experiment measures:
-
-- `exact_answer_accuracy`: whether the final extracted number in the generated
-  text matches the target answer.
+- `exact_answer_accuracy`: fraction of examples where the final extracted
+  number in the generated text matches the target answer. Higher is better.
 - `tokens_per_forward`: generated decode tokens divided by decode forward
-  passes, a hardware-independent proxy for parallel decoding efficiency.
+  passes. Higher is better and represents a hardware-independent proxy for
+  parallel decoding efficiency.
 - `prefix_cacheability`: generated decode tokens divided by estimated decode
-  token-instances processed in the active windows. This is a bounded proxy for
-  the paper's cache-hit probability definition.
-- `decode_forwards`: the number of decode forward passes consumed by the run.
+  token-instances processed in the active windows. Higher is better. This is a
+  bounded proxy for the paper's cache-hit probability definition.
+- `decode_forwards`: number of decode forward passes consumed by the run. Lower
+  is better when answer quality is held fixed.
 
-The paper also reports broad benchmark accuracy and wall-clock throughput.
-Because raw wall-clock speed varies by GPU, this environment scores decoding
-efficiency through token/forward counters where possible.
+## Baselines and Targets
+
+The local baseline is a one-position-at-a-time decoding run with the same model
+and prompt format. The reproduced method is expected to match the baseline's
+answer quality while committing more generated tokens per forward.
+
+`scoring/reference.json` also records the paper's reported broad benchmark
+quality and efficiency targets for context. Raw wall-clock speed is not used as
+the local primary score because GPU hardware varies across jobs.
+
+## Evaluation Protocol
+
+Run generation first with `scripts/method.sh`, `scripts/method_aggressive.sh`,
+or `scripts/baseline.sh`. Then run:
+
+```bash
+bash scripts/evaluate.sh
+python validate.py --compare
+```
+
+The evaluator recomputes answer accuracy from `predictions.jsonl` and reads
+decoding counters from `generation_metrics.json`. It must not rerun generation
+or synthesize method outputs.

@@ -241,4 +241,4 @@ efficiency through token/forward counters where possible.
 **Current: core_claim**
 
 ## Stop Justification
-- Completed at milestone `core_claim`.
+- Completed at milestone `core_claim_plus`.

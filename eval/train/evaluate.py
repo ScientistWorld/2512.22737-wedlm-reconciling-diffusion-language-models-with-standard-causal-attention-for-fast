@@ -47,13 +47,13 @@ def is_correct(generation: str, answer: str) -> bool:
     return bool(numbers) and numbers[-1] == str(answer)
 
 
-def load_answers() -> dict[str, str]:
+def load_dataset() -> dict[str, dict]:
     rows = read_jsonl(ROOT / "data" / "curated_reasoning.jsonl")
-    answers = {row["task_id"]: str(row["answer"]) for row in rows}
-    missing = [task_id for task_id in TASK_IDS if task_id not in answers]
+    dataset = {str(row["task_id"]): row for row in rows}
+    missing = [task_id for task_id in TASK_IDS if task_id not in dataset]
     if missing:
         raise ValueError(f"{SLICE} split task ids missing from dataset: {missing}")
-    return answers
+    return dataset
 
 
 def method_name(output_dir: Path, predictions: list[dict], generation_metrics: dict) -> str:
@@ -85,7 +85,36 @@ def efficiency_metrics(generation_metrics: dict) -> dict[str, float | int]:
     }
 
 
-def evaluate_method(output_dir: Path, answers: dict[str, str]) -> tuple[str, dict]:
+def accounting_consistency(predictions: list[dict], generation_metrics: dict) -> float:
+    observed_tokens = sum(len(item.get("token_ids", [])) for item in predictions)
+    reported_tokens = int(generation_metrics.get("decode_tokens", 0))
+    reported_forwards = int(generation_metrics.get("decode_forwards", 0))
+    reported_tokens_per_forward = float(generation_metrics.get("tokens_per_forward", 0.0))
+    window_size = int(generation_metrics.get("window_size", 0))
+    reported_instances = int(
+        generation_metrics.get("decode_token_instances", reported_forwards * window_size)
+    )
+
+    token_score = 1.0 - (
+        abs(reported_tokens - observed_tokens) / max(reported_tokens, observed_tokens, 1)
+    )
+    if reported_tokens > 0 and reported_forwards > 0:
+        implied_tpf = reported_tokens / reported_forwards
+        tpf_score = 1.0 - (
+            abs(reported_tokens_per_forward - implied_tpf)
+            / max(abs(reported_tokens_per_forward), abs(implied_tpf), 1.0)
+        )
+        instance_score = 1.0 if reported_instances >= reported_tokens else (
+            reported_instances / reported_tokens
+        )
+    else:
+        tpf_score = 1.0 if reported_tokens == 0 and reported_forwards == 0 else 0.0
+        instance_score = tpf_score
+
+    return max(0.0, min(1.0, (token_score + tpf_score + instance_score) / 3.0))
+
+
+def evaluate_method(output_dir: Path, dataset: dict[str, dict]) -> tuple[str, dict]:
     predictions_path = output_dir / "predictions.jsonl"
     metrics_path = output_dir / "generation_metrics.json"
     predictions = read_jsonl(predictions_path)
@@ -99,14 +128,21 @@ def evaluate_method(output_dir: Path, answers: dict[str, str]) -> tuple[str, dic
             by_task[task_id] = item
 
     correct = 0
+    prompt_matches = 0
     for task_id in TASK_IDS:
         item = by_task.get(task_id)
-        if item and is_correct(str(item.get("generation", "")), answers[task_id]):
+        if item and str(item.get("prompt", "")) == str(dataset[task_id]["prompt"]):
+            prompt_matches += 1
+        if item and is_correct(str(item.get("generation", "")), str(dataset[task_id]["answer"])):
             correct += 1
 
     metrics = {
         "exact_answer_accuracy": correct / len(TASK_IDS),
         "slice_coverage": len(by_task) / len(TASK_IDS),
+        "prompt_match_rate": prompt_matches / len(TASK_IDS),
+        "artifact_accounting_consistency": accounting_consistency(
+            predictions, generation_metrics
+        ),
         **efficiency_metrics(generation_metrics),
     }
     return method, metrics
@@ -123,14 +159,14 @@ def main() -> None:
     parser.add_argument("--scores", default="scoring/scores_train.json")
     args = parser.parse_args()
 
-    answers = load_answers()
+    dataset = load_dataset()
     results = {}
     output_dirs = []
     for rel_dir in args.output_dirs:
         output_dir = ROOT / rel_dir
         if not (output_dir / "predictions.jsonl").exists():
             continue
-        method, metrics = evaluate_method(output_dir, answers)
+        method, metrics = evaluate_method(output_dir, dataset)
         if method in results:
             raise ValueError(f"duplicate method name in prediction artifacts: {method}")
         results[method] = metrics

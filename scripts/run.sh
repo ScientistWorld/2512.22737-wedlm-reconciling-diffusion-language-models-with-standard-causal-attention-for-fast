@@ -5,7 +5,13 @@ set -euo pipefail
 
 cd /home/user
 
-rm -f scoring/scores_train.json scoring/scores_test.json
+rm -rf outputs/wedlm_curated outputs/wedlm_aggressive outputs/wedlm_one_by_one
+rm -f scoring/scores.json scoring/scores_train.json scoring/scores_test.json
 
+bash scripts/method.sh
+bash scripts/method_aggressive.sh
+bash scripts/baseline.sh
+bash scripts/evaluate.sh
 bash scripts/evaluate_train.sh
 bash scripts/evaluate_test.sh
+python validate.py --compare

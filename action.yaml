@@ -1,4 +1,5 @@
 action: done
 gpus: 0
 test: false
-notes: "Deterministic odd/even task split; 24 train metric values, 24 test metric values; primary tokens_per_forward close across slices (aggressive 4.857 train vs 4.835 test, instruct 3.069 vs 3.076, one_by_one 1.0 vs 1.0); exact accuracy/coverage saturated but trace validity and efficiency distinguish methods."
+milestone: core_claim_plus
+notes: "Actual WeDLM method and one-by-one baseline validate the core quality-efficiency claim: all methods reach 1.000 exact-answer accuracy; standard WeDLM uses 258 decode forwards vs 845 baseline with 3.074 tokens/forward, aggressive uses 172 forwards with 4.843 tokens/forward. Train/test split scores are also populated and validated."

@@ -8,6 +8,7 @@
 - `eval/evaluate_curated.py` evaluates generated artifacts without importing from `method/`.
 - `python validate.py` passes for the current structure.
 - Audit on 2026-06-02 confirmed the method uses the released WeDLM engine rather than a surrogate, and the evaluator reads only method artifacts.
+- Final audit on 2026-06-04 confirmed the current validated milestone is `core_claim_plus`.
 
 ## Results
 
@@ -20,10 +21,12 @@
 - Clean one-position baseline result: exact-answer accuracy 1.000, tokens per forward 1.000, decode forwards 845.
 - Job `49d3d2b4-179` completed successfully with the added aggressive operating point.
 - Aggressive WeDLM result: exact-answer accuracy 1.000, tokens per forward 4.843, decode forwards 172.
+- Job `5849058a-943` reran the standard WeDLM setting, aggressive WeDLM setting, one-position baseline, evaluator, and `python validate.py --compare` successfully after fixing the cacheability proxy.
+- Final validated scores: standard WeDLM 1.000 exact-answer accuracy, 3.074 tokens/forward, 258 decode forwards; aggressive WeDLM 1.000 exact-answer accuracy, 4.843 tokens/forward, 172 decode forwards; one-position baseline 1.000 exact-answer accuracy, 1.000 token/forward, 845 decode forwards.
 
 ## Remaining
 
-- Higher milestones would require broad benchmark reproduction on GSM8K/MATH/code tasks or more paper ablations. The current environment is packaged and validated for the core quality-efficiency claim and one additional operating point.
+- Higher milestones would require broad benchmark reproduction on GSM8K/MATH/code tasks or more paper ablations. The current environment is packaged and validated for the core quality-efficiency claim and one additional operating point, so the justified stopping milestone is `core_claim_plus`.
 
 ## Issues
 

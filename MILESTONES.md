@@ -22,5 +22,10 @@
 - Made `scripts/evaluate.sh` discover arbitrary future output directories and expanded `scripts/reproduce.sh` to run the full validation sequence.
 - Re-ran `bash scripts/evaluate.sh`, `bash scripts/evaluate_train.sh`, `bash scripts/evaluate_test.sh`, and `python validate.py --compare`; all passed.
 
+### [2026-06-04 14:16] - core_claim_plus
+- Final verification confirmed method/problem separation, reusable evaluation, self-contained download script, and train/test evaluator wiring.
+- Cleaned method-agnostic documentation wording and adjusted curated scoring coefficients so answer quality dominates efficiency trade-offs.
+- Wrote `VERIFICATION.md`; `python validate.py --compare` passes.
+
 ## Stop Justification
 - Completed at milestone `core_claim_plus`.

@@ -15,12 +15,20 @@ imports from `method/`.
   bounded proxy for the paper's cache-hit probability definition.
 - `decode_forwards`: number of decode forward passes consumed by the run. Lower
   is better when answer quality is held fixed.
+- `slice_coverage`: fraction of canonical examples represented exactly once in
+  the submitted artifact. Higher is better.
+- `prompt_match_rate`: fraction of submitted rows whose prompt text matches the
+  canonical task prompt. Higher is better.
+- `artifact_accounting_consistency`: consistency between emitted token IDs and
+  reported decoding counters. Higher is better.
+- `arithmetic_trace_validity`: fraction of simple numeric equations in the
+  generated reasoning trace that evaluate correctly. Higher is better.
 
 ## Baselines and Targets
 
-The local baseline is a one-position-at-a-time decoding run with the same model
-and prompt format. The reproduced method is expected to match the baseline's
-answer quality while committing more generated tokens per forward.
+The baseline score in this workspace represents sequential one-token progress.
+A submitted method should match baseline answer quality while improving useful
+tokens committed per decoding forward.
 
 `scoring/reference.json` also records the paper's reported broad benchmark
 quality and efficiency targets for context. Raw wall-clock speed is not used as
@@ -28,14 +36,15 @@ the local primary score because GPU hardware varies across jobs.
 
 ## Evaluation Protocol
 
-Run generation first with `scripts/method.sh`, `scripts/method_aggressive.sh`,
-or `scripts/baseline.sh`. Then run:
+Run generation first so each method writes `outputs/<method>/predictions.jsonl`
+and `outputs/<method>/generation_metrics.json`. Then run:
 
 ```bash
 bash scripts/evaluate.sh
 python validate.py --compare
 ```
 
-The evaluator recomputes answer accuracy from `predictions.jsonl` and reads
-decoding counters from `generation_metrics.json`. It must not rerun generation
-or synthesize method outputs.
+The evaluator recomputes answer accuracy against canonical labels from
+`data/curated_reasoning.jsonl` and reads decoding counters from
+`generation_metrics.json`. It must not rerun generation or synthesize method
+outputs.

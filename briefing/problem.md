@@ -31,9 +31,11 @@ Methods write `predictions.jsonl` with one row per example:
 
 - `task_id`
 - `prompt`
-- `answer`
 - `generation`
 - `method`
+
+The evaluator loads canonical answers from the tracked dataset. It ignores any
+answer field a method includes in its prediction artifact.
 
 Generation metadata should also be written as `generation_metrics.json` when
 the method can expose decoding counters.

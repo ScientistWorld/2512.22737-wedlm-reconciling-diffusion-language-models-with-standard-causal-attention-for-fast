@@ -14,6 +14,9 @@ quality while improving hardware-independent decoding efficiency.
 - **Reasoning-trace metric:** `arithmetic_trace_validity` (higher is better)
 - **Cost metric:** `decode_forwards` (lower is better)
 
+Accuracy has the dominant coefficient because this benchmark is intended to
+measure efficiency gains without accepting degraded final-answer quality.
+
 Evaluate by running generation to produce `outputs/*/predictions.jsonl` and
 `outputs/*/generation_metrics.json`, then run:
 

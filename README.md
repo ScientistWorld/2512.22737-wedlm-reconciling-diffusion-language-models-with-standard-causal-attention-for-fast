@@ -1,57 +1,54 @@
 # Overview
 
-- **Paper ID:** <!-- e.g. 1706.03762 -->
-- **Title:** <!-- e.g. Attention Is All You Need -->
-- **Domain:** <!-- e.g. Computer Vision / Object Detection -->
-- **TL;DR:** <!-- One sentence: what this paper does and why it matters -->
+- **Paper ID:** 2512.22737
+- **Title:** WeDLM: Reconciling Diffusion Language Models with Standard Causal Attention for Fast Inference
+- **Domain:** Language model inference
+- **TL;DR:** WeDLM makes diffusion-style parallel token recovery compatible with
+  causal attention and KV caching so multiple cache-valid tokens can be
+  committed per decoding forward.
 
 ## Short Summary
 
-<!-- 3-5 sentences covering the problem, approach, and main findings -->
-
-## Key Results
-
-<!-- 2-3 bullet points: main findings or numbers in bullet points -->
-## Overview
-
-WeDLM is a diffusion-style language model framework designed to make parallel
-token recovery compatible with standard causal attention and KV caching. It uses
-topological reordering, dual-stream masking, and streaming parallel decoding to
-commit multiple cache-valid prefix tokens per forward pass.
+WeDLM targets the inference bottleneck of token-by-token autoregressive
+generation. It combines causal mask recovery, dual-stream masking, and streaming
+parallel decoding to recover masked tokens under standard causal attention while
+growing a reusable left-to-right prefix. The paper reports that this preserves
+or improves quality relative to strong autoregressive backbones and increases
+inference efficiency against optimized serving baselines.
 
 This reproduction packages the official implementation and evaluates released
 WeDLM weights on a small curated reasoning benchmark. The scores measure both
-answer quality and the constraint the paper emphasizes: cache-friendly decoding
-efficiency.
+answer quality and cache-friendly decoding efficiency.
+
+## Key Results
+
+- The reproduced conservative and aggressive WeDLM settings both achieved exact
+  final-answer accuracy on the curated benchmark.
+- Both WeDLM settings committed more than one generated token per decode forward,
+  while the one-position baseline remained at one token per forward.
+- The aggressive operating point further reduced decode forwards, exposing an
+  additional quality-efficiency setting.
 
 ---
 
 # Problem Definition
 
-What problem does this paper address? Write this so that someone with no knowledge of the paper can understand what needs to be solved and how success is measured.
-
-Do NOT describe the paper's method or solution here — only the problem itself. Think about if a future scientist agent try to solve this problem from scratch without knowing what approach the paper took. If you leak the solution, you compromise the benchmark.
-
 ## Research Question
 
-<!-- What problem or challenge does this paper tackle? What gap in existing work does it address? -->
+How can a language-generation system produce high-quality answers while
+increasing the amount of useful generated text obtained from each decoding
+forward pass?
+
+The benchmark focuses on short math and structured-reasoning prompts. A
+submitted method receives a prompt, generates normal text, and is evaluated on
+whether the final numeric answer is correct and whether its decoding counters
+show useful parallel progress.
 
 ## Why It Matters
 
-<!-- Why is this problem important? What would a good solution enable? Make it short -->
-
-## Success Criteria
-
-<!-- What would a successful solution look like? What properties should it have? This is about the goal, not the paper's specific approach. Make it short -->
-## Problem
-
-Generate text from a prompt while preserving answer quality and improving the
-amount of useful work obtained from each decoding forward pass.
-
-The benchmark focuses on math and structured reasoning prompts, because the
-paper argues that low- and medium-entropy generations allow multiple tokens to
-be accepted per decoding iteration. A submitted method must produce normal text
-answers and write prediction artifacts in the expected JSONL format.
+Autoregressive generation normally advances one token at a time. A successful
+system that preserves quality while committing multiple useful tokens per
+forward can reduce inference cost without changing the user-facing task.
 
 ## Inputs
 
@@ -59,7 +56,7 @@ Each example contains:
 
 - `task_id`: stable example identifier
 - `prompt`: user-facing prompt text
-- `answer`: expected final numeric answer for curated evaluation
+- `answer`: expected final numeric answer
 
 ## Outputs
 
@@ -74,33 +71,29 @@ Methods write `predictions.jsonl` with one row per example:
 Generation metadata should also be written as `generation_metrics.json` when
 the method can expose decoding counters.
 
+## Success Criteria
+
+A successful method should maintain exact final-answer accuracy while improving
+hardware-independent decoding-efficiency metrics such as generated tokens per
+decode forward. Efficiency numbers must come from the generation run itself,
+not from evaluator-side synthesis.
+
 ---
 
-# Paper's Method
-
-How the paper approaches the problem, i.e. the paper's core contributions.
+# Paper Method
 
 ## Key Contribution
 
-<!-- What is the paper's main contribution? -->
+WeDLM adapts autoregressive language models into diffusion-style decoders while
+retaining standard causal attention and KV-cache compatibility.
 
 ## Approach
-
-<!-- How does the paper solve the problem? Key ideas, architecture, algorithm. -->
-
-## Main Claims
-
-<!-- What are the paper's central claims? Which are primary vs. secondary? -->
-## Paper Method
-
-WeDLM adapts autoregressive language models into diffusion-style decoders while
-retaining standard causal attention.
 
 The key training mechanism is causal mask recovery. Masked and observed tokens
 are topologically reordered so observed tokens occupy the physical prefix, while
 their original logical positions are preserved through RoPE position IDs. Under
-a normal causal mask, masked positions can therefore attend to all observed
-tokens without bidirectional attention.
+a normal causal mask, masked positions can attend to all observed tokens without
+bidirectional attention.
 
 The paper also trains with dual-stream masking: a clean memory stream supplies
 finalized history, while a masked prediction stream learns to recover tokens in
@@ -113,6 +106,14 @@ causal forward with the existing KV cache, commits the leftmost contiguous
 filled prefix, fills low-entropy mask slots using a distance-penalized confidence
 rule, and appends new masks to keep the window size stable.
 
+## Main Claims
+
+The central claim is that diffusion-style parallel decoding can preserve the
+quality of strong autoregressive backbones while improving practical inference
+efficiency under cache-friendly causal attention. Secondary claims include
+quality preservation across broad reasoning, code, and knowledge benchmarks and
+improved speed over optimized autoregressive serving in matched settings.
+
 This workspace vendors the official Tencent WeDLM implementation and uses the
 released `tencent/WeDLM-7B-Instruct` weights for the scaled reproduction.
 
@@ -120,38 +121,45 @@ released `tencent/WeDLM-7B-Instruct` weights for the scaled reproduction.
 
 # Evaluation
 
-How success is measured. Describe only the metrics, targets, and evaluation procedure — do NOT describe the paper's method or how they achieved these results. Think of this as a general evaluation protocal for other scientists trying to solve the same problem, where they should not see this paper's solution.
-
 ## Metrics
-
-<!-- What metrics are used? How are they computed? What does higher/lower mean? -->
-
-## Baselines and Targets
-
-<!-- What performance levels exist as reference points? Include the paper's reported numbers as targets, and any standard baselines. A scientist agent should know what "good" looks like. -->
-
-## Evaluation Protocol
-
-<!-- How should evaluation be run? What data split, what conditions? Any important details about how to compare fairly (e.g., fixed seeds, specific test sets, averaging over runs). -->
-## Evaluation
 
 The reusable evaluator reads generation artifacts under `outputs/` and never
 imports from `method/`.
 
-The curated reproduction experiment measures:
-
-- `exact_answer_accuracy`: whether the final extracted number in the generated
-  text matches the target answer.
+- `exact_answer_accuracy`: fraction of examples where the final extracted
+  number in the generated text matches the target answer. Higher is better.
 - `tokens_per_forward`: generated decode tokens divided by decode forward
-  passes, a hardware-independent proxy for parallel decoding efficiency.
+  passes. Higher is better and represents a hardware-independent proxy for
+  parallel decoding efficiency.
 - `prefix_cacheability`: generated decode tokens divided by estimated decode
-  token-instances processed in the active windows. This is a bounded proxy for
-  the paper's cache-hit probability definition.
-- `decode_forwards`: the number of decode forward passes consumed by the run.
+  token-instances processed in the active windows. Higher is better. This is a
+  bounded proxy for the paper's cache-hit probability definition.
+- `decode_forwards`: number of decode forward passes consumed by the run. Lower
+  is better when answer quality is held fixed.
 
-The paper also reports broad benchmark accuracy and wall-clock throughput.
-Because raw wall-clock speed varies by GPU, this environment scores decoding
-efficiency through token/forward counters where possible.
+## Baselines and Targets
+
+The local baseline is a one-position-at-a-time decoding run with the same model
+and prompt format. The reproduced method is expected to match the baseline's
+answer quality while committing more generated tokens per forward.
+
+`scoring/reference.json` also records the paper's reported broad benchmark
+quality and efficiency targets for context. Raw wall-clock speed is not used as
+the local primary score because GPU hardware varies across jobs.
+
+## Evaluation Protocol
+
+Run generation first with `scripts/method.sh`, `scripts/method_aggressive.sh`,
+or `scripts/baseline.sh`. Then run:
+
+```bash
+bash scripts/evaluate.sh
+python validate.py --compare
+```
+
+The evaluator recomputes answer accuracy from `predictions.jsonl` and reads
+decoding counters from `generation_metrics.json`. It must not rerun generation
+or synthesize method outputs.
 
 ---
 
@@ -233,12 +241,50 @@ efficiency through token/forward counters where possible.
 
 </details>
 
+### Iteration 2: gpt-5.5
+- **Milestone**: `core_claim_plus` | **Status**: done
+- **Working time**: 5m | **GPU**: 0.0h
+- **Jobs**: 4 total (3 completed, 1 failed)
+
+<details>
+<summary>Progress Log</summary>
+
+### [2026-06-02 23:48] - none
+- Started from the WeDLM paper and identified the central claim: causal-attention diffusion decoding should preserve answer quality while committing multiple tokens per decode forward.
+- Prepared workspace structure for method, baseline, data, evaluation, scripts, and scoring.
+
+### [2026-06-03 00:09] - method_runs
+- Vendored the official Tencent WeDLM implementation under `method/WeDLM`.
+- Added a curated reasoning benchmark, a WeDLM runner, a one-position-at-a-time baseline, and an evaluator that reads generated artifacts without importing `method/`.
+
+### [2026-06-03 00:18] - core_claim
+- Ran the released WeDLM-7B-Instruct decoder on the curated benchmark in a GPU job.
+- WeDLM preserved exact-answer accuracy while processing more than one generated token per decode forward versus the one-position baseline.
+
+### [2026-06-03 00:20] - core_claim_plus
+- Added and ran an aggressive WeDLM operating point to expose an additional quality-efficiency setting.
+- The expanded run completed successfully and `python validate.py --compare` passed.
+
+### [2026-06-03 00:37] - core_claim
+- Continuing audit found a scoring issue: local `prefix_cacheability` was duplicated from `tokens_per_forward`, but the paper defines cacheability as a bounded generated-token / processed-token-instance ratio.
+- Patched the method metadata writer and standalone evaluator, then submitted an end-to-end validation job before restoring `core_claim_plus`.
+
+### [2026-06-04 13:39] - core_claim_plus
+- Job `5849058a-943` completed successfully after the cacheability fix.
+- The released WeDLM decoder, aggressive operating point, one-position baseline, reusable evaluator, and `python validate.py --compare` all passed end to end.
+
+### [2026-06-04 13:42] - core_claim_plus
+- Audited the continuation workspace: the method uses the official WeDLM engine, the evaluator reads artifacts without importing `method/`, and reproduced scores come from job outputs.
+- Cleaned leftover template text from briefing and scoring documentation, then reran `python validate.py --compare` successfully.
+
+</details>
+
 
 ---
 
 # Reproduction Milestones
 
-**Current: core_claim**
+**Current: core_claim_plus**
 
 ## Stop Justification
 - Completed at milestone `core_claim_plus`.

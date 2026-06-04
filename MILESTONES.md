@@ -33,4 +33,4 @@
 - Cleaned leftover template text from briefing and scoring documentation, then reran `python validate.py --compare` successfully.
 
 ## Stop Justification
-- Completed at milestone `core_claim_plus`: the environment demonstrates the paper's core quality-efficiency claim on a curated benchmark and adds an additional operating point after the corrected cacheability metric was validated.
+- Completed at milestone `core_claim_plus`.

@@ -70,5 +70,3 @@ dmypy.json
 .ipynb_checkpoints
 
 .ruff_cache
-
-data/

@@ -2,4 +2,4 @@ action: done
 gpus: 0
 test: false
 milestone: core_claim_plus
-notes: "Actual WeDLM method and one-by-one baseline validate the core quality-efficiency claim: all methods reach 1.000 exact-answer accuracy; standard WeDLM uses 258 decode forwards vs 845 baseline with 3.074 tokens/forward, aggressive uses 172 forwards with 4.843 tokens/forward. Train/test split scores are also populated and validated."
+notes: "Packaging audit complete: verified public WeDLM download path and removed a blanket nested data/ ignore."

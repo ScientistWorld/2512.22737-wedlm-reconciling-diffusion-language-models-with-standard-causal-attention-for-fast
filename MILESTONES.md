@@ -27,5 +27,10 @@
 - Cleaned method-agnostic documentation wording and adjusted curated scoring coefficients so answer quality dominates efficiency trade-offs.
 - Wrote `VERIFICATION.md`; `python validate.py --compare` passes.
 
+### [2026-06-04 14:23] - core_claim_plus
+- Prepared a harder tracked `gsm8k_small_quality_efficiency` benchmark with public GSM8K examples and 3-shot prompts.
+- Generalized the artifact evaluator to group outputs by experiment while remaining independent of `method/`.
+- Added GSM8K streaming and one-position baseline scripts; the GSM8K result is not claimed yet and is pending the next GPU job.
+
 ## Stop Justification
-- Completed at milestone `core_claim_plus`.
+- Previous completion was at milestone `core_claim_plus`; the workflow is reopened to strengthen the benchmark with GSM8K before any final stop signal.

@@ -55,3 +55,6 @@ Check off items as you complete them. Order doesn't matter — work however make
 - [x] Download released WeDLM weights
 - [x] Run compute job
 - [x] Analyze scores and update milestone
+- [x] Add harder tracked GSM8K slice and scoring target
+- [ ] Run GSM8K streaming-vs-one-by-one compute job
+- [ ] Analyze GSM8K scores and update milestone

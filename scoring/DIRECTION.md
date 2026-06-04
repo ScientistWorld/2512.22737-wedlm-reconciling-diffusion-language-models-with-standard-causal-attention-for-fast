@@ -21,8 +21,8 @@ and respects the constraints.
 
 ## Out of Bounds
 
-Do not switch to an unrelated solver for the curated math prompts, such as a
-symbolic calculator, hardcoded answer table, retrieval lookup, or a larger model
-whose improvement comes only from resource scaling. Improvements should come
-from better text generation or decoding under the same artifact and evaluation
+Do not switch to an unrelated solver for the math prompts, such as a symbolic
+calculator, hardcoded answer table, retrieval lookup, or a larger model whose
+improvement comes only from resource scaling. Improvements should come from
+better text generation or decoding under the same artifact and evaluation
 protocol.

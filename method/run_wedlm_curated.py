@@ -48,6 +48,11 @@ def main() -> None:
     parser.add_argument("--input", default="data/curated_reasoning.jsonl")
     parser.add_argument("--output-dir", default="outputs/wedlm_curated")
     parser.add_argument("--method-name", default="wedlm_7b_instruct")
+    parser.add_argument(
+        "--experiment",
+        default="curated_math_quality_efficiency",
+        help="Scoring experiment name attached to generation artifacts",
+    )
     parser.add_argument("--max-tokens", type=int, default=128)
     parser.add_argument("--window-size", type=int, default=8)
     parser.add_argument("--entropy-threshold", type=str, default="0.4")
@@ -116,6 +121,8 @@ def main() -> None:
 
     metrics = {
         "method": args.method_name,
+        "experiment": args.experiment,
+        "input_file": args.input,
         "model": args.model,
         "num_examples": len(data),
         "max_tokens": args.max_tokens,

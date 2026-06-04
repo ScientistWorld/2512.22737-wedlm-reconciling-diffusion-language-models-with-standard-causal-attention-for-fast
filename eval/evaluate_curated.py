@@ -79,7 +79,7 @@ def canonical_by_task(path: Path) -> dict[str, dict]:
     return {row["task_id"]: row for row in rows}
 
 
-def evaluate_method(output_dir: Path) -> tuple[str, dict]:
+def evaluate_method(output_dir: Path) -> tuple[str, str, dict]:
     predictions_path = output_dir / "predictions.jsonl"
     metrics_path = output_dir / "generation_metrics.json"
     predictions = read_jsonl(predictions_path)
@@ -87,8 +87,10 @@ def evaluate_method(output_dir: Path) -> tuple[str, dict]:
     method = generation_metrics.get(
         "method", predictions[0].get("method", output_dir.name) if predictions else output_dir.name
     )
+    experiment = generation_metrics.get("experiment", "curated_math_quality_efficiency")
+    input_file = generation_metrics.get("input_file", "data/curated_reasoning.jsonl")
 
-    canonical = canonical_by_task(ROOT / "data" / "curated_reasoning.jsonl")
+    canonical = canonical_by_task(ROOT / input_file)
     seen_ids = [item.get("task_id") for item in predictions]
     unique_seen_ids = set(seen_ids)
     expected_ids = set(canonical)
@@ -135,7 +137,7 @@ def evaluate_method(output_dir: Path) -> tuple[str, dict]:
         1.0 if decode_tokens == emitted_token_count else 0.0
     )
 
-    return method, {
+    common = {
         "exact_answer_accuracy": exact_answer_accuracy,
         "arithmetic_trace_validity": arithmetic_validity,
         "slice_coverage": slice_coverage,
@@ -145,6 +147,17 @@ def evaluate_method(output_dir: Path) -> tuple[str, dict]:
         "prefix_cacheability": prefix_cacheability,
         "decode_forwards": decode_forwards,
     }
+    if experiment == "gsm8k_small_quality_efficiency":
+        return experiment, method, {
+            "gsm8k_accuracy": exact_answer_accuracy,
+            "slice_coverage": slice_coverage,
+            "prompt_match_rate": prompt_match_rate,
+            "artifact_accounting_consistency": artifact_accounting_consistency,
+            "tokens_per_forward": tokens_per_forward,
+            "prefix_cacheability": prefix_cacheability,
+            "decode_forwards": decode_forwards,
+        }
+    return experiment, method, common
 
 
 def main() -> None:
@@ -158,19 +171,18 @@ def main() -> None:
     parser.add_argument("--scores", default="scoring/scores.json")
     args = parser.parse_args()
 
-    results = {}
+    grouped_results = {}
     for rel_dir in args.output_dirs:
         output_dir = ROOT / rel_dir
         if not (output_dir / "predictions.jsonl").exists():
             continue
-        method, metrics = evaluate_method(output_dir)
-        results[method] = metrics
+        experiment, method, metrics = evaluate_method(output_dir)
+        grouped_results.setdefault(experiment, {})[method] = metrics
 
     scores = {
         "experiments": {
-            "curated_math_quality_efficiency": {
-                "results": results
-            }
+            experiment: {"results": results}
+            for experiment, results in sorted(grouped_results.items())
         }
     }
     scores_path = ROOT / args.scores

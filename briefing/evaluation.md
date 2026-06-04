@@ -5,8 +5,10 @@
 The reusable evaluator reads generation artifacts under `outputs/` and never
 imports from `method/`.
 
-- `exact_answer_accuracy`: fraction of examples where the final extracted
+- `exact_answer_accuracy`: fraction of curated examples where the final extracted
   number in the generated text matches the target answer. Higher is better.
+- `gsm8k_accuracy`: fraction of GSM8K examples where the final extracted number
+  in the generated text matches the target answer. Higher is better.
 - `tokens_per_forward`: generated decode tokens divided by decode forward
   passes. Higher is better and represents a hardware-independent proxy for
   parallel decoding efficiency.
@@ -28,7 +30,8 @@ imports from `method/`.
 
 The baseline score in this workspace represents sequential one-token progress.
 A submitted method should match baseline answer quality while improving useful
-tokens committed per decoding forward.
+tokens committed per decoding forward. The curated arithmetic split is a fast
+smoke test; `gsm8k_small_quality_efficiency` is the harder local target.
 
 `scoring/reference.json` also records the paper's reported broad benchmark
 quality and efficiency targets for context. Raw wall-clock speed is not used as
@@ -44,7 +47,7 @@ bash scripts/evaluate.sh
 python validate.py --compare
 ```
 
-The evaluator recomputes answer accuracy against canonical labels from
-`data/curated_reasoning.jsonl` and reads decoding counters from
-`generation_metrics.json`. It must not rerun generation or synthesize method
-outputs.
+The evaluator recomputes answer accuracy against canonical labels from the
+dataset path declared by each artifact's `generation_metrics.json` and reads
+decoding counters from that same metadata file. It must not rerun generation or
+synthesize method outputs.

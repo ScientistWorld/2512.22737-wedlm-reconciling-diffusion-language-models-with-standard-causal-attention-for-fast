@@ -10,6 +10,8 @@ python method/run_wedlm_curated.py \
   --model "$MODEL_PATH" \
   --output-dir outputs/wedlm_curated \
   --method-name wedlm_7b_instruct \
+  --experiment curated_math_quality_efficiency \
+  --input data/curated_reasoning.jsonl \
   --max-tokens "${MAX_TOKENS:-256}" \
   --window-size "${WEDLM_WINDOW_SIZE:-8}" \
   --entropy-threshold "${WEDLM_ENTROPY_THRESHOLD:-0.4}" \

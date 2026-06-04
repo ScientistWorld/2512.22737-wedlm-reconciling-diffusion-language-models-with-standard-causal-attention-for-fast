@@ -287,6 +287,9 @@ def main() -> None:
         output_dir = ROOT / rel_dir
         if not (output_dir / "predictions.jsonl").exists():
             continue
+        generation_metrics = load_json(output_dir / "generation_metrics.json")
+        if generation_metrics.get("experiment", EXPERIMENT) != EXPERIMENT:
+            continue
         method, metrics = evaluate_method(output_dir, dataset)
         if method in results:
             raise ValueError(f"duplicate method name in prediction artifacts: {method}")

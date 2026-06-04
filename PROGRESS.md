@@ -9,6 +9,7 @@
 - `python validate.py` passes for the current structure.
 - Audit on 2026-06-02 confirmed the method uses the released WeDLM engine rather than a surrogate, and the evaluator reads only method artifacts.
 - Final audit on 2026-06-04 confirmed the current validated milestone is `core_claim_plus`.
+- Continuation audit on 2026-06-04 rechecked implementation, evaluation, deliverables, and scripts after the milestone reset and restored `core_claim_plus`.
 
 ## Results
 
@@ -23,6 +24,7 @@
 - Aggressive WeDLM result: exact-answer accuracy 1.000, tokens per forward 4.843, decode forwards 172.
 - Job `5849058a-943` reran the standard WeDLM setting, aggressive WeDLM setting, one-position baseline, evaluator, and `python validate.py --compare` successfully after fixing the cacheability proxy.
 - Final validated scores: standard WeDLM 1.000 exact-answer accuracy, 3.074 tokens/forward, 258 decode forwards; aggressive WeDLM 1.000 exact-answer accuracy, 4.843 tokens/forward, 172 decode forwards; one-position baseline 1.000 exact-answer accuracy, 1.000 token/forward, 845 decode forwards.
+- Continuation audit reran `bash scripts/evaluate.sh` and `python validate.py --compare`; both passed using the existing method artifacts.
 
 ## Remaining
 

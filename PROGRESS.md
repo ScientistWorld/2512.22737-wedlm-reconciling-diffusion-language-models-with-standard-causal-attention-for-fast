@@ -37,6 +37,9 @@
 - Continuing audit found that the local `prefix_cacheability` metric had been
   incorrectly set equal to `tokens_per_forward`. It now uses a bounded
   generated-token / active-window-token-instance proxy aligned with Eq. 4.
+- Job `5849058a-943` reran the method, aggressive setting, one-position
+  baseline, evaluator, and `python validate.py --compare` successfully after
+  the cacheability fix, restoring `core_claim_plus`.
 
 ## Deviations from Paper
 

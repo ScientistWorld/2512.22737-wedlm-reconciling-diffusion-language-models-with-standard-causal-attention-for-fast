@@ -1,19 +1,8 @@
 #!/bin/bash
-# Run the paper's WeDLM method on the curated benchmark.
-
+# Register the paper's method -- WeDLM Streaming Parallel Decoding (Algorithm 1) at the
+# official engine defaults (window 16, entropy threshold 0.4, distance penalty 0.02) --
+# as a submission. The evaluators run it through the decoding harness; no training.
 set -euo pipefail
-
 cd "$(dirname "$0")/.."
-
-MODEL_PATH="${MODEL_PATH:-data/downloads/WeDLM-7B-Instruct}"
-python method/run_wedlm_curated.py \
-  --model "$MODEL_PATH" \
-  --output-dir outputs/wedlm_curated \
-  --method-name wedlm_7b_instruct \
-  --experiment curated_math_quality_efficiency \
-  --input data/curated_reasoning.jsonl \
-  --max-tokens "${MAX_TOKENS:-256}" \
-  --window-size "${WEDLM_WINDOW_SIZE:-8}" \
-  --entropy-threshold "${WEDLM_ENTROPY_THRESHOLD:-0.4}" \
-  --pos-penalty "${WEDLM_POS_PENALTY:-0.02}" \
-  --enforce-eager
+python scripts/register_submission.py wedlm_streaming method/wedlm_policy.py:WeDLMStreamingPolicy \
+  '{"window_size": 16, "entropy_threshold": 0.4, "pos_penalty": 0.02}'

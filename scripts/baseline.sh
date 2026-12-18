@@ -1,14 +1,12 @@
 #!/bin/bash
-# Run the one-position-at-a-time baseline using the same released WeDLM model.
-
+# Register the baselines (same released model, same harness):
+#   ar_decoding            sequential next-token decoding (what the paper accelerates)
+#   blockwise_decoding     block-wise parallel decoding with stop-and-wait (paper Fig. 4c)
+#   one_position_per_step  the paper's step-wise scheme for its quality tables (W=6, lambda=0.10)
 set -euo pipefail
-
 cd "$(dirname "$0")/.."
-
-MODEL_PATH="${MODEL_PATH:-data/downloads/WeDLM-7B-Instruct}"
-python baseline/run_one_by_one.py \
-  --model "$MODEL_PATH" \
-  --experiment curated_math_quality_efficiency \
-  --input data/curated_reasoning.jsonl \
-  --max-tokens "${MAX_TOKENS:-256}" \
-  --enforce-eager
+python scripts/register_submission.py ar_decoding baseline/policies.py:ARDecodingPolicy '{}'
+python scripts/register_submission.py blockwise_decoding baseline/policies.py:BlockwiseDecodingPolicy \
+  '{"block_size": 16, "entropy_threshold": 0.4, "pos_penalty": 0.02}'
+python scripts/register_submission.py one_position_per_step baseline/policies.py:OnePositionPerStepPolicy \
+  '{"window_size": 6, "pos_penalty": 0.10}'

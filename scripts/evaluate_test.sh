@@ -1,24 +1,9 @@
 #!/bin/bash
-# Evaluate existing generation artifacts on the held-out test slice.
-
+# Hidden test: score every submission on disk (outputs/*/submission.json) on the hidden
+# GSM8K split in eval/test/. Each policy is run through the evaluator's decoding harness
+# (needs 1 GPU); failed or rule-breaking runs get the worst value in every metric.
+# Writes scoring/scores_test.json.
 set -euo pipefail
-
 cd "$(dirname "$0")/.."
-mkdir -p scoring
-
-OUTPUT_DIRS=()
-if [ -d outputs ]; then
-  while IFS= read -r dir; do
-    OUTPUT_DIRS+=("$dir")
-  done < <(find outputs -mindepth 2 -maxdepth 2 -type f -name predictions.jsonl -printf '%h\n' | sort)
-fi
-
-if [ "${#OUTPUT_DIRS[@]}" -eq 0 ]; then
-  echo "No prediction artifacts found under outputs/." >&2
-  exit 1
-fi
-
-python eval/test/evaluate.py \
-  --output-dirs "${OUTPUT_DIRS[@]}" \
-  --scores scoring/scores_test.json \
-  --train-scores scoring/scores_train.json
+rm -f scoring/scores_test.json
+python eval/test/evaluate.py

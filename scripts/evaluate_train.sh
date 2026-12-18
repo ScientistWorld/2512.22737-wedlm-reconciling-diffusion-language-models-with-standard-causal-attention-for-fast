@@ -1,23 +1,8 @@
 #!/bin/bash
-# Evaluate existing generation artifacts on the visible train slice.
-
+# Score every submission on disk (outputs/*/submission.json) on the visible GSM8K train
+# slice. Each policy is run through the evaluator's decoding harness (needs 1 GPU);
+# writes scoring/scores_train.json.
 set -euo pipefail
-
 cd "$(dirname "$0")/.."
-mkdir -p scoring
-
-OUTPUT_DIRS=()
-if [ -d outputs ]; then
-  while IFS= read -r dir; do
-    OUTPUT_DIRS+=("$dir")
-  done < <(find outputs -mindepth 2 -maxdepth 2 -type f -name predictions.jsonl -printf '%h\n' | sort)
-fi
-
-if [ "${#OUTPUT_DIRS[@]}" -eq 0 ]; then
-  echo "No prediction artifacts found under outputs/." >&2
-  exit 1
-fi
-
-python eval/train/evaluate.py \
-  --output-dirs "${OUTPUT_DIRS[@]}" \
-  --scores scoring/scores_train.json
+rm -f scoring/scores_train.json
+python eval/train/evaluate.py

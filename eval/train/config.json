@@ -1,0 +1,4 @@
+{
+  "accuracy_floor": 0.5,
+  "_note": "Quality constraint fixed by the evaluator: a run whose GSM8K accuracy is below accuracy_floor is scored as failed (worst value in every metric). Provisional value; set to the AR-decoding baseline accuracy on this slice minus 0.10."
+}

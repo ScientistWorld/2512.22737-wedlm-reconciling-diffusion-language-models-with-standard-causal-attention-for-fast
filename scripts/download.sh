@@ -1,29 +1,18 @@
 #!/bin/bash
-# Estimated download size: ~16 GB for WeDLM weights plus ~5 MB for GSM8K.
-# Disk usage after unpacking: ~16 GB.
-# Downloads the released WeDLM-7B-Instruct weights and public GSM8K files.
-# The Hugging Face model config URL and GSM8K raw GitHub URL were verified
-# with 2xx responses before this script was written.
-
+# Estimated download size: ~15.3 GB (WeDLM-7B-Instruct weights, bf16 safetensors).
+# Disk usage after download: ~15.3 GB.
+#
+# The GSM8K questions used by the gym are committed: the visible train slice in
+# data/gsm8k_train_slice.jsonl and the hidden split in eval/test/ (built once by
+# eval/test/build_split.py from the public GSM8K files). Nothing else is fetched,
+# so no GSM8K answer file sits next to the model at test time.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 mkdir -p data/downloads
 
-if [ ! -e data/downloads/WeDLM-7B-Instruct/config.json ]; then
+if [ ! -e data/downloads/WeDLM-7B-Instruct/model-00004-of-00004.safetensors ]; then
   huggingface-cli download tencent/WeDLM-7B-Instruct \
     --local-dir data/downloads/WeDLM-7B-Instruct \
     --local-dir-use-symlinks False
-fi
-
-mkdir -p data/downloads/gsm8k
-if [ ! -e data/downloads/gsm8k/test.jsonl ]; then
-  curl --fail --show-error -L \
-    https://raw.githubusercontent.com/openai/grade-school-math/master/grade_school_math/data/test.jsonl \
-    -o data/downloads/gsm8k/test.jsonl
-fi
-if [ ! -e data/downloads/gsm8k/train.jsonl ]; then
-  curl --fail --show-error -L \
-    https://raw.githubusercontent.com/openai/grade-school-math/master/grade_school_math/data/train.jsonl \
-    -o data/downloads/gsm8k/train.jsonl
 fi

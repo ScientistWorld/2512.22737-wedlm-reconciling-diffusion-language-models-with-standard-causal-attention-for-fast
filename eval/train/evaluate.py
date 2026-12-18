@@ -1,25 +1,47 @@
 #!/usr/bin/env python3
-"""Score the visible train slice from pre-generated prediction artifacts."""
+"""Train-slice evaluator for the GSM8K parallel-decoding experiment.
+
+Every submission on disk (``outputs/<name>/submission.json``) is run through the
+evaluator-owned decoding harness (``harness.py`` in this directory) on the visible
+GSM8K train slice (``data/gsm8k_train_slice.jsonl``).  Each submission runs in its own subprocess.
+The harness counts every network forward and every token instance itself; the
+policy only chooses which model predictions to accept.  After all decoding has
+finished, the answers are loaded and every scored number is recomputed from the
+raw per-item harness records (token ids are re-decoded here, not trusted).
+
+A submission that crashes, breaks the harness rules, returns impossible records,
+or falls below the fixed quality floor is scored as failed: it receives the worst
+value in every scored metric.
+"""
 
 from __future__ import annotations
 
 import argparse
-import ast
 import json
+import math
+import os
 import re
-from decimal import Decimal, InvalidOperation
+import shutil
+import subprocess
+import sys
+import time
+import traceback
 from pathlib import Path
 
-
-ROOT = Path(__file__).resolve().parents[2]
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
 SLICE = "train"
-EXPERIMENT = "curated_math_quality_efficiency"
-TASK_IDS = ("arith_001", "arith_003", "arith_005")
-ANSWER_RE = re.compile(r"-?\d+(?:\.\d+)?")
-NUMBER = r"-?\d+(?:\.\d+)?"
-ARITH_EXPR_RE = re.compile(
-    rf"(?P<expr>{NUMBER}(?:\s*(?:[+*/-]|\s+[xX]\s+)\s*{NUMBER})+)\s*=\s*(?P<rhs>{NUMBER})"
-)
+EXPERIMENT = "gsm8k_parallel_decoding"
+ITEMS = ROOT / "data" / "gsm8k_train_slice.jsonl"
+LABELS = ITEMS
+CONFIG = HERE / "config.json"
+RUNS = HERE / "_runs"
+MODEL_DIR = ROOT / "data" / "downloads" / "WeDLM-7B-Instruct"
+MAX_WINDOW = 32
+MAX_NEW_TOKENS = 512
+WORST = {"gsm8k_accuracy": 0.0, "tokens_per_forward": 0.0, "prefix_cacheability": 0.0}
+STOP_STRINGS = ("Question", "Problem")
+NUMBER_RE = re.compile(r"-?(?:\d+\.?\d*|\.\d+)")
 
 
 def read_jsonl(path: Path) -> list[dict]:
@@ -27,293 +49,236 @@ def read_jsonl(path: Path) -> list[dict]:
         return [json.loads(line) for line in handle if line.strip()]
 
 
-def load_json(path: Path) -> dict:
-    if not path.exists():
-        return {}
-    return json.loads(path.read_text(encoding="utf-8"))
+def discover(outputs_dir: Path) -> list[Path]:
+    if not outputs_dir.is_dir():
+        return []
+    return sorted(p.parent for p in outputs_dir.glob("*/submission.json"))
 
 
-def normalize_number(value: str) -> str:
-    try:
-        decimal = Decimal(value)
-    except InvalidOperation:
-        return value
-    if decimal == decimal.to_integral_value():
-        return str(int(decimal))
-    return format(decimal.normalize(), "f")
+# ------------------------------------------------------------------------------------
+# child: decode one submission
+# ------------------------------------------------------------------------------------
 
 
-def extract_numbers(text: str) -> list[str]:
-    return [normalize_number(match.group(0)) for match in ANSWER_RE.finditer(text)]
+def run_child(sub_dir: Path, out_path: Path, lanes: int, limit: int | None) -> None:
+    sys.path.insert(0, str(HERE))
+    import harness  # noqa: E402  (this directory's harness)
 
-
-def is_correct(generation: str, answer: str) -> bool:
-    numbers = extract_numbers(generation)
-    return bool(numbers) and numbers[-1] == str(answer)
-
-
-def eval_numeric_expr(expr: str) -> Decimal | None:
-    normalized = re.sub(r"\s+[xX]\s+", "*", expr)
-
-    def evaluate(node: ast.AST) -> Decimal:
-        if isinstance(node, ast.Expression):
-            return evaluate(node.body)
-        if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
-            return Decimal(str(node.value))
-        if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
-            return -evaluate(node.operand)
-        if isinstance(node, ast.BinOp):
-            left = evaluate(node.left)
-            right = evaluate(node.right)
-            if isinstance(node.op, ast.Add):
-                return left + right
-            if isinstance(node.op, ast.Sub):
-                return left - right
-            if isinstance(node.op, ast.Mult):
-                return left * right
-            if isinstance(node.op, ast.Div) and right != 0:
-                return left / right
-        raise ValueError("unsupported arithmetic expression")
-
-    try:
-        return evaluate(ast.parse(normalized, mode="eval"))
-    except (SyntaxError, ValueError, InvalidOperation):
-        return None
-
-
-def arithmetic_trace_validity(generation: str) -> tuple[int, int]:
-    valid = 0
-    total = 0
-    for match in ARITH_EXPR_RE.finditer(generation):
-        lhs = eval_numeric_expr(match.group("expr"))
-        if lhs is None:
-            continue
-        total += 1
-        rhs = Decimal(match.group("rhs"))
-        if abs(lhs - rhs) <= Decimal("0.000001"):
-            valid += 1
-    return valid, total
-
-
-def load_dataset() -> dict[str, dict]:
-    rows = read_jsonl(ROOT / "data" / "curated_reasoning.jsonl")
-    dataset = {str(row["task_id"]): row for row in rows}
-    missing = [task_id for task_id in TASK_IDS if task_id not in dataset]
-    if missing:
-        raise ValueError(f"{SLICE} split task ids missing from dataset: {missing}")
-    return dataset
-
-
-def method_name(output_dir: Path, predictions: list[dict], generation_metrics: dict) -> str:
-    return str(
-        generation_metrics.get(
-            "method",
-            predictions[0].get("method", output_dir.name) if predictions else output_dir.name,
-        )
-    )
-
-
-def as_int(value: object, default: int = 0) -> int:
-    try:
-        return int(value)
-    except (TypeError, ValueError):
-        return default
-
-
-def allocated_count(
-    total: int,
-    selected_weight: int,
-    all_weight: int,
-    selected_items: int,
-    all_items: int,
-) -> int:
-    if total <= 0 or selected_items <= 0:
-        return 0
-    if all_weight > 0:
-        raw = total * selected_weight / all_weight
-    elif all_items > 0:
-        raw = total * selected_items / all_items
-    else:
-        return 0
-    return max(1, int(round(raw)))
-
-
-def sum_prediction_field(predictions: list[dict], field: str) -> int | None:
-    if not any(field in item for item in predictions):
-        return None
-    return sum(as_int(item.get(field, 0)) for item in predictions)
-
-
-def slice_efficiency_metrics(
-    predictions: list[dict],
-    selected_predictions: list[dict],
-    generation_metrics: dict,
-) -> dict[str, float | int]:
-    all_tokens = sum(len(item.get("token_ids", [])) for item in predictions)
-    observed_tokens = sum(len(item.get("token_ids", [])) for item in selected_predictions)
-    total_tokens = as_int(generation_metrics.get("decode_tokens", all_tokens))
-    total_forwards = as_int(generation_metrics.get("decode_forwards", 0))
-    window_size = as_int(generation_metrics.get("window_size", 0))
-    total_instances = as_int(
-        generation_metrics.get("decode_token_instances", total_forwards * window_size)
-    )
-
-    reported_tokens = sum_prediction_field(selected_predictions, "decode_tokens")
-    if reported_tokens is None:
-        reported_tokens = allocated_count(
-            total_tokens,
-            observed_tokens,
-            all_tokens,
-            len(selected_predictions),
-            len(predictions),
-        )
-
-    reported_forwards = sum_prediction_field(selected_predictions, "decode_forwards")
-    if reported_forwards is None:
-        reported_forwards = allocated_count(
-            total_forwards,
-            observed_tokens,
-            all_tokens,
-            len(selected_predictions),
-            len(predictions),
-        )
-
-    reported_instances = sum_prediction_field(selected_predictions, "decode_token_instances")
-    if reported_instances is None:
-        if window_size > 0 and reported_forwards > 0:
-            reported_instances = reported_forwards * window_size
-        else:
-            reported_instances = allocated_count(
-                total_instances,
-                observed_tokens,
-                all_tokens,
-                len(selected_predictions),
-                len(predictions),
-            )
-
-    tokens_per_forward = (
-        reported_tokens / reported_forwards if reported_forwards > 0 else 0.0
-    )
-    reported_tokens_per_forward = tokens_per_forward
-    prefix_cacheability = (
-        min(reported_tokens / reported_instances, 1.0)
-        if reported_instances > 0
-        else 0.0
-    )
-
-    token_score = 1.0 - (
-        abs(reported_tokens - observed_tokens) / max(reported_tokens, observed_tokens, 1)
-    )
-    if reported_tokens > 0 and reported_forwards > 0:
-        implied_tpf = reported_tokens / reported_forwards
-        tpf_score = 1.0 - (
-            abs(reported_tokens_per_forward - implied_tpf)
-            / max(abs(reported_tokens_per_forward), abs(implied_tpf), 1.0)
-        )
-        instance_score = min(reported_instances / reported_tokens, 1.0)
-    else:
-        tpf_score = 1.0 if reported_tokens == 0 and reported_forwards == 0 else 0.0
-        instance_score = tpf_score
-
-    artifact_accounting_consistency = max(
-        0.0, min(1.0, (token_score + tpf_score + instance_score) / 3.0)
-    )
-    return {
-        "artifact_accounting_consistency": artifact_accounting_consistency,
-        "tokens_per_forward": tokens_per_forward,
-        "prefix_cacheability": prefix_cacheability,
-        "decode_forwards": reported_forwards,
+    items = read_jsonl(ITEMS)
+    if limit:
+        items = items[:limit]
+    h = harness.Harness(MODEL_DIR, MODEL_DIR, [it["question"] for it in items], n_lanes=lanes)
+    policy = harness.load_policy(sub_dir, ROOT)
+    t0 = time.time()
+    records = h.run(policy)
+    meta = {
+        "submission": sub_dir.name,
+        "n_items": len(items),
+        "harness_forwards": h.model.calls,
+        "network_calls": h.model.hook_calls,
+        "decode_seconds": round(time.time() - t0, 1),
     }
+    tmp = out_path.with_suffix(".tmp")
+    with tmp.open("w", encoding="utf-8") as handle:
+        handle.write(json.dumps({"_meta": meta}) + "\n")
+        for rec in records:
+            handle.write(json.dumps(rec) + "\n")
+    os.replace(tmp, out_path)
 
 
-def evaluate_method(output_dir: Path, dataset: dict[str, dict]) -> tuple[str, dict]:
-    predictions_path = output_dir / "predictions.jsonl"
-    metrics_path = output_dir / "generation_metrics.json"
-    predictions = read_jsonl(predictions_path)
-    generation_metrics = load_json(metrics_path)
-    method = method_name(output_dir, predictions, generation_metrics)
+# ------------------------------------------------------------------------------------
+# scoring (parent)
+# ------------------------------------------------------------------------------------
 
-    by_task: dict[str, dict] = {}
-    for item in predictions:
-        task_id = str(item.get("task_id", ""))
-        if task_id in TASK_IDS and task_id not in by_task:
-            by_task[task_id] = item
 
-    correct = 0
-    prompt_matches = 0
-    valid_equations = 0
-    total_equations = 0
-    selected_predictions = []
-    for task_id in TASK_IDS:
-        item = by_task.get(task_id)
-        if item:
-            selected_predictions.append(item)
-        if item and str(item.get("prompt", "")) == str(dataset[task_id]["prompt"]):
-            prompt_matches += 1
-        if item and is_correct(str(item.get("generation", "")), str(dataset[task_id]["answer"])):
-            correct += 1
-        if item:
-            valid, total = arithmetic_trace_validity(str(item.get("generation", "")))
-            valid_equations += valid
-            total_equations += total
+def _numbers(text: str) -> list[str]:
+    return NUMBER_RE.findall(text.replace(",", ""))
 
+
+def extract_answer(text: str) -> str | None:
+    text = text.split("Question:")[0]
+    if "####" in text:
+        nums = _numbers(text.split("####")[-1].strip())
+        if nums:
+            return nums[0]
+    nums = _numbers(text)
+    return nums[-1] if nums else None
+
+
+def is_correct(pred: str | None, ref: str) -> bool:
+    if pred is None:
+        return False
+    try:
+        a, b = float(pred), float(ref)
+    except ValueError:
+        return pred == ref
+    if not (math.isfinite(a) and math.isfinite(b)):
+        return False
+    return abs(a - b) < 1e-6
+
+
+def _int(value) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError(f"expected int, got {value!r}")
+    return value
+
+
+def score_records(path: Path, n_items: int, labels: list[str], tokenizer, floor: float) -> tuple[dict, dict]:
+    """Return (metrics, diagnostics). Raises ValueError for impossible records."""
+    rows = read_jsonl(path)
+    if not rows or "_meta" not in rows[0]:
+        raise ValueError("missing run metadata")
+    meta, recs = rows[0]["_meta"], rows[1:]
+    if _int(meta.get("harness_forwards")) != _int(meta.get("network_calls")):
+        raise ValueError("network invoked outside counted forwards")
+    if len(recs) != n_items or sorted(_int(r.get("index")) for r in recs) != list(range(n_items)):
+        raise ValueError("records do not cover every item exactly once")
+    correct = gen = fwd = inst = 0
+    reasons: dict[str, int] = {}
+    for r in recs:
+        toks = r.get("token_ids")
+        if not isinstance(toks, list) or not all(isinstance(t, int) and 0 <= t < 152064 for t in toks):
+            raise ValueError("invalid token ids")
+        n_gen, n_fwd, n_inst = len(toks), _int(r.get("n_forwards")), _int(r.get("n_token_instances"))
+        if n_gen != _int(r.get("n_generated")):
+            raise ValueError("n_generated does not match token ids")
+        if not (1 <= n_fwd <= 2 * MAX_NEW_TOKENS and n_fwd <= n_inst <= n_fwd * MAX_WINDOW
+                and n_gen <= MAX_NEW_TOKENS and n_gen <= n_inst):
+            raise ValueError(f"impossible counters gen={n_gen} fwd={n_fwd} inst={n_inst}")
+        text = tokenizer.decode(toks, skip_special_tokens=True)
+        for stop in STOP_STRINGS:
+            text = text.split(stop)[0]
+        correct += is_correct(extract_answer(text), labels[r["index"]])
+        gen, fwd, inst = gen + n_gen, fwd + n_fwd, inst + n_inst
+        reason = str(r.get("finish_reason", ""))
+        reasons[reason] = reasons.get(reason, 0) + 1
     metrics = {
-        "exact_answer_accuracy": correct / len(TASK_IDS),
-        "arithmetic_trace_validity": (
-            valid_equations / total_equations if total_equations else 0.0
-        ),
-        "slice_coverage": len(by_task) / len(TASK_IDS),
-        "prompt_match_rate": prompt_matches / len(TASK_IDS),
-        **slice_efficiency_metrics(predictions, selected_predictions, generation_metrics),
+        "gsm8k_accuracy": correct / n_items,
+        "tokens_per_forward": gen / fwd,
+        "prefix_cacheability": gen / inst,
     }
-    return method, metrics
+    diag = {
+        "status": "ok",
+        "n_items": n_items,
+        "mean_generated_tokens": gen / n_items,
+        "mean_forwards": fwd / n_items,
+        "finish_reasons": reasons,
+        "decode_seconds": meta.get("decode_seconds"),
+    }
+    if metrics["gsm8k_accuracy"] < floor:
+        diag = {**diag, "status": "failed: accuracy below quality floor",
+                "raw_metrics": metrics, "accuracy_floor": floor}
+        metrics = dict(WORST)
+    return metrics, diag
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "--output-dirs",
-        nargs="+",
-        required=True,
-        help="Directories containing predictions.jsonl and generation_metrics.json",
-    )
+    parser.add_argument("--outputs-dir", default="outputs")
     parser.add_argument("--scores", default="scoring/scores_train.json")
+    parser.add_argument("--lanes", type=int, default=96)
+    parser.add_argument("--child", default=None, help=argparse.SUPPRESS)
+    parser.add_argument("--out", default=None, help=argparse.SUPPRESS)
+    parser.add_argument("--limit", type=int, default=None, help=argparse.SUPPRESS)
+    parser.add_argument("--only", nargs="*", default=None, help=argparse.SUPPRESS)
+    parser.add_argument("--rescore", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--runs-dir", default=None, help=argparse.SUPPRESS)
     args = parser.parse_args()
+    global RUNS
+    if args.runs_dir:
+        RUNS = ROOT / args.runs_dir
 
-    dataset = load_dataset()
-    results = {}
-    output_dirs = []
-    for rel_dir in args.output_dirs:
-        output_dir = ROOT / rel_dir
-        if not (output_dir / "predictions.jsonl").exists():
-            continue
-        generation_metrics = load_json(output_dir / "generation_metrics.json")
-        if generation_metrics.get("experiment", EXPERIMENT) != EXPERIMENT:
-            continue
-        method, metrics = evaluate_method(output_dir, dataset)
-        if method in results:
-            raise ValueError(f"duplicate method name in prediction artifacts: {method}")
-        results[method] = metrics
-        output_dirs.append(str(output_dir.relative_to(ROOT)))
+    if args.child:
+        run_child(Path(args.child), Path(args.out), args.lanes, args.limit)
+        return
 
-    if not results:
-        raise ValueError("no prediction artifacts were scored")
+    scores_path = ROOT / args.scores
+    if scores_path.exists():
+        scores_path.unlink()
+    subs = discover(ROOT / args.outputs_dir)
+    if args.only:
+        subs = [s for s in subs if s.name in set(args.only)]
+    if not args.rescore:
+        shutil.rmtree(RUNS, ignore_errors=True)
+    RUNS.mkdir(parents=True, exist_ok=True)
+    n_items = len(read_jsonl(ITEMS))
+    if args.limit:
+        n_items = min(n_items, args.limit)
 
+    statuses: dict[str, str] = {}
+    if not args.rescore:
+        for sub in subs:
+            out = RUNS / f"{sub.name}.jsonl"
+            log = RUNS / f"{sub.name}.log"
+            cmd = [sys.executable, str(Path(__file__).resolve()), "--child", str(sub), "--out", str(out),
+                   "--lanes", str(args.lanes)]
+            if args.limit:
+                cmd += ["--limit", str(args.limit)]
+            t0 = time.time()
+            with log.open("w") as handle:
+                rc = subprocess.call(cmd, stdout=handle, stderr=subprocess.STDOUT, cwd=str(ROOT))
+            statuses[sub.name] = f"rc={rc}"
+            print(f"[train] {sub.name}: rc={rc} in {time.time() - t0:.0f}s", flush=True)
+
+    try:
+        results, diagnostics, floor = score_all(subs, statuses, n_items)
+    except Exception as exc:  # evaluator failure: every submission is a failed run
+        traceback.print_exc()
+        results = {s.name: dict(WORST) for s in subs}
+        diagnostics = {s.name: {"status": f"failed: evaluator error {exc}"} for s in subs}
+        floor = None
+    write_scores(scores_path, subs, results, diagnostics, n_items, floor)
+
+
+def score_all(subs, statuses, n_items):
+    # Answers are loaded only now, after every policy has finished decoding.
+    labels_by_id = {row["id"]: str(row["answer"]) for row in read_jsonl(LABELS)}
+    items = read_jsonl(ITEMS)[:n_items]
+    labels = [labels_by_id[it["id"]] for it in items]
+    config = json.loads(CONFIG.read_text())
+    floor = float(config["accuracy_floor"])
+    tokenizer = None
+    try:
+        from transformers import AutoTokenizer
+
+        tokenizer = AutoTokenizer.from_pretrained(str(MODEL_DIR), trust_remote_code=True)
+    except Exception:
+        traceback.print_exc()
+
+    results, diagnostics = {}, {}
+    for sub in subs:
+        out = RUNS / f"{sub.name}.jsonl"
+        try:
+            if tokenizer is None:
+                raise RuntimeError("tokenizer unavailable")
+            if not out.exists():
+                raise RuntimeError(f"no harness records ({statuses.get(sub.name, 'not run')})")
+            metrics, diag = score_records(out, n_items, labels, tokenizer, floor)
+        except Exception as exc:  # failed run -> worst value in every scored metric
+            metrics, diag = dict(WORST), {"status": f"failed: {exc}"}
+        results[sub.name] = metrics
+        diagnostics[sub.name] = diag
+    return results, diagnostics, floor
+
+
+def write_scores(scores_path, subs, results, diagnostics, n_items, floor):
     scores = {
         "_meta": {
             "slice": SLICE,
-            "split": "deterministic_odd_task_ids",
-            "task_ids": list(TASK_IDS),
-            "output_dirs": output_dirs,
+            "n_items": n_items,
+            "accuracy_floor": floor,
+            "max_window": MAX_WINDOW,
+            "max_new_tokens": MAX_NEW_TOKENS,
+            "submissions": [s.name for s in subs],
         },
         "experiments": {
             EXPERIMENT: {
-                "_meta": {"slice": SLICE, "task_ids": list(TASK_IDS)},
+                "_meta": {"slice": SLICE, "n_items": n_items},
                 "results": results,
+                "_diagnostics": diagnostics,
             }
         },
     }
-    scores_path = ROOT / args.scores
     scores_path.parent.mkdir(parents=True, exist_ok=True)
     scores_path.write_text(json.dumps(scores, indent=2), encoding="utf-8")
     print(json.dumps(scores, indent=2))

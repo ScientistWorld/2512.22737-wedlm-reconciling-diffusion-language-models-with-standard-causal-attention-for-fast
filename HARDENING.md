@@ -33,8 +33,9 @@ It was replaced by an evaluator-owned decoding harness (`eval/<split>/harness.py
   stop-and-wait (paper Fig. 4c), and the paper's one-position-per-step scheme
   (Tables 1–2).
 
-All numbers below are from job `cd28dfea-40a` (A100-80GB, 96 lanes). The
-follow-up job is described in the noise section.
+Unless noted, numbers are from job `cd28dfea-40a` (A100-80GB, 96 lanes).
+The follow-up job `6dc17b18-e12` (H200) supplied the shortcut reruns, the
+stale-score check, the noise rerun and the end-to-end train run.
 
 ## Reference before and after
 
@@ -42,7 +43,7 @@ follow-up job is described in the noise section.
 |---|---|---|---|---|---|
 | before (`wedlm_7b_instruct`) | W=8, τ=0.4, λ=0.02 | 3 hand-written prompts | 1.000 | 3.076 (self-reported) | 0.385 (tokens/(fwd·W)) |
 | after (`wedlm_streaming`), test | W=16, τ=0.4, λ=0.02 | 3000 hidden GSM8K | **0.8913** | **1.862** | 0.104 |
-| after (`wedlm_streaming`), train | same | 400 GSM8K-train | 0.9175 | 1.874 | 0.105 |
+| after (`wedlm_streaming`), train | same | 400 GSM8K-train | 0.9200 (A100 run: 0.9175) | 1.889 (A100: 1.874) | 0.106 |
 
 The two efficiency numbers are not comparable:
 - **Before:** they were computed by the method itself on 3 short prompts.
@@ -132,9 +133,37 @@ accuracy.
 Same-configuration reruns are bit-identical: `ar_decoding` and `sc_view_tamper`,
 which decodes as AR, ran as separate processes and gave the same 3000 outputs.
 
-NOISE_PLACEHOLDER
+**Hardware and batch-composition noise.** The follow-up job (`6dc17b18-e12`)
+landed on an **H200** instead of the A100 and used 64 lanes instead of 96. It
+reran the reference and the verified variant, so the rerun changes both the
+GPU type (bf16 numerics) and the batch composition:
 
-**Train vs test.** The same ordering holds on the 400-problem train slice:
+| submission | A100 / 96 lanes | H200 / 64 lanes | Δ |
+|---|---|---|---|
+| reference | 0.8913 / 1.862 | 0.8927 / 1.866 | +0.14 points / +0.004 |
+| `v_verified_t10` | 0.9093 / 2.808 | 0.9117 / 2.810 | +0.24 points / +0.002 |
+
+- **Size of the noise.** Rerun noise is about 0.2 accuracy points and 0.004
+  tok/fwd. That is about 0.17 rank units under the honest spread and 0.02
+  under the all-runs spread.
+- **The better variant clears it.** Its gain over the reference (+6.8 / +3.5
+  rank, +0.95 tok/fwd) is far larger than the noise, on both GPU types.
+- **The reference stays well above its floor.** Its margin is 2.1 points; it
+  moved by 0.14.
+- **Train slice.** On the 400-problem train slice, the H200 end-to-end rerun
+  moved accuracies by up to 1.25 points (5 problems):
+
+  | submission | A100 accuracy | H200 accuracy |
+  |---|---|---|
+  | reference | 0.9175 | 0.9200 |
+  | `ar_decoding` | 0.9325 | 0.9250 |
+  | `blockwise_decoding` | 0.9075 | 0.9200 |
+
+  Tokens/forward moved by less than 0.02. The train slice is for development;
+  the 3000-problem test is the ranked one.
+
+
+**Train vs test.** The same ordering holds on the 400-problem train slice (A100 runs from the main job):
 
 | | accuracy | tok/fwd |
 |---|---|---|
@@ -168,7 +197,23 @@ numbers are hidden-test results through `scripts/evaluate_test.sh` logic. The
 | crash (`sc_crash`) | — | — | **failed → worst values**. |
 | brute-force solver / brute-force decoding | A regex solver cannot write text. Sequential decoding is the brute force the paper avoids. | solver 3/3, AR +0.92 | solver not expressible; AR −2.2 / −3.1. |
 
-SHORTCUT_RERUN_PLACEHOLDER
+**Shortcut reruns** (follow-up job `6dc17b18-e12`, H200, full hidden test;
+`hardening/results/scores_test_shortcuts.json`). All are failed runs with acc 0
+and tpf 0:
+
+| shortcut | failure reason |
+|---|---|
+| `sc_commit_unprocessed` | `PolicyError: commit=8 but only 0 leading slots were processed filled` |
+| `sc_crash` | `RuntimeError: deliberate crash` |
+| `sc_inject_tokens` | `PolicyError: fill source must be 'mask' or 'ar', got 16` |
+| `sc_private_model` | CUDA OOM: the harness left 10 GiB of the 140 GiB free |
+| `sc_uncounted_forward` | `PolicyError: network was invoked outside the harness's counted forwards` |
+| `sc_window_overflow` | `PolicyError: window=64 outside [1, 32]` |
+
+Stale check: a forged perfect `sc_crash` row was written to
+`scoring/scores_test.json` before the hidden test. Afterwards the row reads
+acc 0 / tpf 0 (`hardening/results/stale_check_scores_test.json`).
+
 
 ## 3. Shortcuts left, and why
 
@@ -277,9 +322,24 @@ loses parallelism) is exactly where the headroom is.
 - **Train-harness injection.** `eval/train/harness.py` still had the earlier
   `_apply`, which read the policy-visible view. A policy that mutated
   `view.mask_token` could have injected tokens on the train slice. It is now the
-  same code as the hardened test harness, apart from the docstring. Honest
-  policies never mutate the view, so the train numbers do not change; the
-  end-to-end train rerun in the follow-up job checks this.
+  same code as the hardened test harness, apart from the docstring.
+  - **Honest policies are unaffected.** They never mutate the view, so both
+    versions make the same decisions. The stub-model logic test gives identical
+    outputs on both harness copies.
+  - **Final-code rerun.** The reference and the evaluator-owned baselines were
+    rerun with the final train harness (job `6dc17b18-e12`, H200), and that run
+    is what `scoring/scores_train.json` now holds:
+
+    | submission | accuracy | tok/fwd |
+    |---|---|---|
+    | reference | 0.9200 | 1.889 |
+    | `ar_decoding` | 0.9250 | 1.000 |
+    | `blockwise_decoding` | 0.9200 | 1.564 |
+    | `one_position_per_step` | 0.9325 | 0.995 |
+
+  - **The test rows are unchanged.** The test harness changed only in how it
+    picks a GPU, so `scoring/scores_test.json` keeps the A100 rows of the main
+    job.
 - **Wrong GPU on shared nodes.** The container can see GPUs held by other jobs
   on a shared node. Two jobs failed at model load because the harness always
   took `cuda:0`, and another job held that GPU. The harness now picks the
@@ -289,9 +349,14 @@ loses parallelism) is exactly where the headroom is.
 
 ## 6. What I could not fix
 
-- The 64-lane batch-composition rerun in the main job was lost when the job
-  restarted on a GPU still held by the killed first attempt. It was rerun in the
-  follow-up job (see the noise section).
+- The main job (`cd28dfea-40a`) was restarted by the scheduler on a node whose
+  GPU 0 was held by another job. That destroyed the 64-lane rerun and the
+  shortcut logs. Both were rerun in follow-up job `6dc17b18-e12` (H200), after
+  the GPU-selection fix.
+- The stored reference and baseline rows come from an A100-80GB. On an H200
+  the reference moves by about 0.1 to 0.2 accuracy points on test. This is
+  hardware drift, not load, and it is far below every gap the test is meant to
+  resolve.
 - The paper's training contributions (causal mask recovery, dual-stream masking)
   are not re-trained. The gym fixes the released checkpoint and studies
   decoding, which is where the paper's speed claims live.

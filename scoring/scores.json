@@ -20,73 +20,73 @@
       },
       "results": {
         "ar_decoding": {
-          "gsm8k_accuracy": 0.9325,
+          "gsm8k_accuracy": 0.925,
           "tokens_per_forward": 1.0,
           "prefix_cacheability": 1.0
         },
         "blockwise_decoding": {
-          "gsm8k_accuracy": 0.9075,
-          "tokens_per_forward": 1.5530898876404495,
-          "prefix_cacheability": 0.0970681179775281
+          "gsm8k_accuracy": 0.92,
+          "tokens_per_forward": 1.5635280143343198,
+          "prefix_cacheability": 0.09772050089589499
         },
         "one_position_per_step": {
-          "gsm8k_accuracy": 0.9225,
-          "tokens_per_forward": 0.9948118321201797,
-          "prefix_cacheability": 0.14222086097847184
+          "gsm8k_accuracy": 0.9325,
+          "tokens_per_forward": 0.9948138520339223,
+          "prefix_cacheability": 0.14222084853435477
         },
         "wedlm_streaming": {
-          "gsm8k_accuracy": 0.9175,
-          "tokens_per_forward": 1.8742438174514833,
-          "prefix_cacheability": 0.10485595927871338
+          "gsm8k_accuracy": 0.92,
+          "tokens_per_forward": 1.8885485792070784,
+          "prefix_cacheability": 0.10557046478289522
         }
       },
       "_diagnostics": {
         "ar_decoding": {
           "status": "ok",
           "n_items": 400,
-          "mean_generated_tokens": 203.855,
-          "mean_forwards": 203.855,
+          "mean_generated_tokens": 202.435,
+          "mean_forwards": 202.435,
           "finish_reasons": {
-            "stop_string": 398,
-            "max_new_tokens": 2
+            "stop_string": 399,
+            "max_new_tokens": 1
           },
-          "decode_seconds": 101.9,
+          "decode_seconds": 23.1,
           "decoder_text_mismatches": 0
         },
         "blockwise_decoding": {
           "status": "ok",
           "n_items": 400,
-          "mean_generated_tokens": 193.515,
-          "mean_forwards": 124.6,
+          "mean_generated_tokens": 194.155,
+          "mean_forwards": 124.1775,
           "finish_reasons": {
             "stop_string": 396,
             "max_new_tokens": 4
           },
-          "decode_seconds": 176.2,
+          "decode_seconds": 36.0,
           "decoder_text_mismatches": 0
         },
         "one_position_per_step": {
           "status": "ok",
           "n_items": 400,
-          "mean_generated_tokens": 192.705,
-          "mean_forwards": 193.71,
+          "mean_generated_tokens": 193.26,
+          "mean_forwards": 194.2675,
           "finish_reasons": {
-            "stop_string": 397,
-            "max_new_tokens": 3
+            "stop_string": 398,
+            "max_new_tokens": 2
           },
-          "decode_seconds": 192.2,
+          "decode_seconds": 41.4,
           "decoder_text_mismatches": 0
         },
         "wedlm_streaming": {
           "status": "ok",
           "n_items": 400,
-          "mean_generated_tokens": 193.6375,
-          "mean_forwards": 103.315,
+          "mean_generated_tokens": 194.2325,
+          "mean_forwards": 102.8475,
           "finish_reasons": {
-            "stop_string": 399,
-            "max_new_tokens": 1
+            "stop_string": 396,
+            "max_new_tokens": 4
           },
-          "decode_seconds": 203.0,
+          "decode_seconds": 46.2,
           "decoder_text_mismatches": 0
         }
       }

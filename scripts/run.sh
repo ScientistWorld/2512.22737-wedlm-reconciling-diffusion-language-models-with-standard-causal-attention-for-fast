@@ -1,6 +1,8 @@
 #!/bin/bash
-# Current job: follow-up hardening checks (shortcut reruns, 64-lane noise rerun, stale-score check).
-# The end-to-end reference reproduction is scripts/reproduce.sh.
-set -uo pipefail
+# End-to-end reproduction of the reference on 1 GPU (after scripts/download.sh):
+# register the method, score it and the evaluator-owned baselines on the train slice
+# and on the hidden test, validate. Hardening checks: hardening/run_hardening.sh and
+# hardening/run_noise.sh.
+set -euo pipefail
 cd "$(dirname "$0")/.."
-bash hardening/run_noise.sh
+bash scripts/reproduce.sh

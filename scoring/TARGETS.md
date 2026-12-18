@@ -8,9 +8,11 @@ stop-and-wait decoding produces fewer tokens per forward (paper Fig. 4(c)).
 
 | metric | role | direction | coefficient | reference (test / train) |
 |---|---|---|---|---|
-| `tokens_per_forward` | benefit | higher | 4.0 | 1.862 / 1.874 |
-| `gsm8k_accuracy` | constraint (floor 0.87 test, 0.89 train) and scored | higher | 1.0 | 0.8913 / 0.9175 |
-| `prefix_cacheability` | reported only (paper Eq. 4) | higher | 0.0 | 0.104 / 0.105 |
+| `tokens_per_forward` | benefit | higher | 4.0 | 1.862 / 1.889 |
+| `gsm8k_accuracy` | constraint (floor 0.87 test, 0.89 train) and scored | higher | 1.0 | 0.8913 / 0.9200 |
+| `prefix_cacheability` | reported only (paper Eq. 4) | higher | 0.0 | 0.104 / 0.106 |
+
+The test rows come from an A100-80GB and the train rows from an H200. Rerunning on the other GPU type moves accuracy by about 0.2 points on test and up to about 1 point on the 400-problem train slice.
 
 Primary metric (for `validate.py`): `gsm8k_accuracy`. The paper-side value is
 WeDLM-7B-Instruct GSM8K 87.57 (Table 2).

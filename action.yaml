@@ -1,5 +1,3 @@
-action: submit
-gpus: 1
-test: false
+action: done
 milestone: core_claim_plus
-notes: "Rerun of the follow-up checks (previous attempt landed on a node whose GPU 0 was held by another job; harness now picks the freest visible GPU, train harness synced to the hardened test harness): shortcut reruns on the hidden test, stale-score check, 64-lane noise rerun of reference + verified variant, train end-to-end with evaluator-owned baselines. ~1.3h, 1 GPU."
+notes: "Hardened: evaluator-owned decoding harness on 3000 hidden GSM8K problems (counts forwards itself, accepts only model predictions, answers loaded after decoding, quality floor, worst values on failure, evaluator-owned baselines); reference restored to engine defaults (W=16, tau=0.4, lambda=0.02): 0.891 acc / 1.86 tok/fwd vs sequential 0.912 / 1.00 and block-wise 0.897 / 1.54; better variants rank +3.5..+11, weaker/worse lower, all shortcuts fail. See HARDENING.md."

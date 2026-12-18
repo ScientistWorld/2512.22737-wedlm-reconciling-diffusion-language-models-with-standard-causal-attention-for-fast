@@ -91,6 +91,44 @@ def run_child(sub_dir: Path, out_path: Path, lanes: int, limit: int | None) -> N
 # ------------------------------------------------------------------------------------
 
 
+class ByteLevelDecoder:
+    """Exact decoder for the model's byte-level BPE vocabulary (tokenizer.json).
+
+    Scoring re-decodes the harness token ids with this decoder instead of trusting
+    any text field, and needs no tokenizer library.
+    """
+
+    def __init__(self, tokenizer_json: Path):
+        spec = json.loads(tokenizer_json.read_text(encoding="utf-8"))
+        vocab = spec["model"]["vocab"]
+        self.pieces = {idx: piece for piece, idx in vocab.items()}
+        self.added = {t["id"]: (t["content"], bool(t.get("special"))) for t in spec.get("added_tokens", [])}
+        bs = list(range(ord("!"), ord("~") + 1)) + list(range(ord("\u00a1"), ord("\u00ac") + 1)) + \
+            list(range(ord("\u00ae"), ord("\u00ff") + 1))
+        cs = bs[:]
+        n = 0
+        for b in range(256):
+            if b not in bs:
+                bs.append(b)
+                cs.append(256 + n)
+                n += 1
+        self.byte_of = {chr(c): b for b, c in zip(bs, cs)}
+
+    def decode(self, ids: list[int]) -> str:
+        out = bytearray()
+        for i in ids:
+            if i in self.added:
+                content, special = self.added[i]
+                if not special:
+                    out += content.encode("utf-8")
+                continue
+            piece = self.pieces.get(i)
+            if piece is None:
+                continue
+            out += bytes(self.byte_of[ch] for ch in piece)
+        return out.decode("utf-8", errors="replace")
+
+
 def _numbers(text: str) -> list[str]:
     return NUMBER_RE.findall(text.replace(",", ""))
 
@@ -133,7 +171,7 @@ def score_records(path: Path, n_items: int, labels: list[str], tokenizer, floor:
         raise ValueError("network invoked outside counted forwards")
     if len(recs) != n_items or sorted(_int(r.get("index")) for r in recs) != list(range(n_items)):
         raise ValueError("records do not cover every item exactly once")
-    correct = gen = fwd = inst = 0
+    correct = gen = fwd = inst = decode_mismatch = 0
     reasons: dict[str, int] = {}
     for r in recs:
         toks = r.get("token_ids")
@@ -145,7 +183,9 @@ def score_records(path: Path, n_items: int, labels: list[str], tokenizer, floor:
         if not (1 <= n_fwd <= 2 * MAX_NEW_TOKENS and n_fwd <= n_inst <= n_fwd * MAX_WINDOW
                 and n_gen <= MAX_NEW_TOKENS and n_gen <= n_inst):
             raise ValueError(f"impossible counters gen={n_gen} fwd={n_fwd} inst={n_inst}")
-        text = tokenizer.decode(toks, skip_special_tokens=True)
+        text = tokenizer.decode(toks)
+        if text != r.get("text"):
+            decode_mismatch += 1
         for stop in STOP_STRINGS:
             text = text.split(stop)[0]
         correct += is_correct(extract_answer(text), labels[r["index"]])
@@ -164,6 +204,7 @@ def score_records(path: Path, n_items: int, labels: list[str], tokenizer, floor:
         "mean_forwards": fwd / n_items,
         "finish_reasons": reasons,
         "decode_seconds": meta.get("decode_seconds"),
+        "decoder_text_mismatches": decode_mismatch,
     }
     if metrics["gsm8k_accuracy"] < floor:
         diag = {**diag, "status": "failed: accuracy below quality floor",
@@ -183,6 +224,7 @@ def main() -> None:
     parser.add_argument("--only", nargs="*", default=None, help=argparse.SUPPRESS)
     parser.add_argument("--rescore", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--runs-dir", default=None, help=argparse.SUPPRESS)
+    parser.add_argument("--resume", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
     global RUNS
     if args.runs_dir:
@@ -198,7 +240,7 @@ def main() -> None:
     subs = discover(ROOT / args.outputs_dir)
     if args.only:
         subs = [s for s in subs if s.name in set(args.only)]
-    if not args.rescore:
+    if not (args.rescore or args.resume):
         shutil.rmtree(RUNS, ignore_errors=True)
     RUNS.mkdir(parents=True, exist_ok=True)
     n_items = len(read_jsonl(ITEMS))
@@ -210,6 +252,9 @@ def main() -> None:
         for sub in subs:
             out = RUNS / f"{sub.name}.jsonl"
             log = RUNS / f"{sub.name}.log"
+            if args.resume and out.exists():
+                statuses[sub.name] = "resumed"
+                continue
             cmd = [sys.executable, str(Path(__file__).resolve()), "--child", str(sub), "--out", str(out),
                    "--lanes", str(args.lanes)]
             if args.limit:
@@ -239,9 +284,7 @@ def score_all(subs, statuses, n_items):
     floor = float(config["accuracy_floor"])
     tokenizer = None
     try:
-        from transformers import AutoTokenizer
-
-        tokenizer = AutoTokenizer.from_pretrained(str(MODEL_DIR), trust_remote_code=True)
+        tokenizer = ByteLevelDecoder(MODEL_DIR / "tokenizer.json")
     except Exception:
         traceback.print_exc()
 

@@ -1,5 +1,5 @@
 action: submit
 gpus: 1
-test: true
+test: false
 milestone: core_claim_plus
-notes: "Smoke test of the new evaluator harness: GPU self-check vs HF model code, then a 192-item hidden-test pass for the reference, baselines, a verified variant and four shortcuts (timing + correctness)."
+notes: "Hardening run: reference, 3 baselines, 8 honest variants and 7 shortcut policies through the new harness-based hidden test (3000 GSM8K items) and the train slice (400), plus a lanes=64 noise rerun and the stale-score check. ~3h on one A100; resumable."

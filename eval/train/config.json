@@ -1,4 +1,4 @@
 {
-  "accuracy_floor": 0.5,
-  "_note": "Quality constraint fixed by the evaluator: a run whose GSM8K accuracy is below accuracy_floor is scored as failed (worst value in every metric). Provisional value; set to the AR-decoding baseline accuracy on this slice minus 0.10."
+  "accuracy_floor": 0.89,
+  "_note": "Quality constraint fixed by the evaluator. A run whose GSM8K accuracy on this slice is below accuracy_floor is scored as failed (worst value in every scored metric). 0.89 = accuracy of plain one-token-per-forward (sequential) decoding of the same checkpoint on this slice (0.9325) minus about 4 points, rounded down: parallel decoding may cost a little quality, not more."
 }

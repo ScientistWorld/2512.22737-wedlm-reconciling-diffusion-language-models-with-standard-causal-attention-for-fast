@@ -2,4 +2,4 @@ action: submit
 gpus: 1
 test: false
 milestone: core_claim_plus
-notes: "Hardening run: reference, 3 baselines, 8 honest variants and 7 shortcut policies through the new harness-based hidden test (3000 GSM8K items) and the train slice (400), plus a lanes=64 noise rerun and the stale-score check. ~3h on one A100; resumable."
+notes: "Follow-up hardening checks: rerun the 6 failing shortcut submissions on the hidden test (logs were overwritten by a GPU-busy restart), stale-score check, and a 64-lane batch-composition noise rerun of the reference and the verified variant. ~1h on one GPU."

@@ -1,180 +1,71 @@
 {
+  "_note": "One scored experiment. The gym measures parallel decoding of the released WeDLM-7B-Instruct checkpoint on GSM8K through an evaluator-owned decoding harness that counts every forward pass itself. Paper numbers that are not on the gym's scale (other model sizes, wall-clock speed, sampling at temperature 0.1) are kept under keys starting with '_'.",
   "experiments": {
-    "paper_instruct_quality": {
-      "description": "Paper Table 2 instruct-model quality benchmark average and selected component benchmarks.",
-      "weight": 0.25,
-      "primary_metric": "average_accuracy",
-      "metrics": {
-        "average_accuracy": {
-          "higher_is_better": true,
-          "coefficient": 1.0,
-          "description": "Aggregate instruct-model task accuracy used as the broad quality benefit metric."
-        },
-        "gsm8k_accuracy": {
-          "higher_is_better": true,
-          "coefficient": 0.5,
-          "description": "Math word-problem accuracy to track reasoning quality under the paper's benchmark suite."
-        },
-        "math_accuracy": {
-          "higher_is_better": true,
-          "coefficient": 0.5,
-          "description": "Competition-math accuracy to catch quality loss on harder mathematical reasoning."
-        },
-        "humaneval_accuracy": {
-          "higher_is_better": true,
-          "coefficient": 0.3,
-          "description": "Code-generation accuracy to triangulate quality beyond arithmetic and text-only benchmarks."
-        }
-      },
-      "results": {
-        "qwen3_8b_instruct": {
-          "type": "baseline",
-          "average_accuracy": 75.12,
-          "gsm8k_accuracy": 89.91,
-          "math_accuracy": 69.60,
-          "humaneval_accuracy": 71.95
-        },
-        "wedlm_8b_instruct": {
-          "type": "proposed",
-          "average_accuracy": 77.53,
-          "gsm8k_accuracy": 92.27,
-          "math_accuracy": 64.80,
-          "humaneval_accuracy": 80.49
-        }
-      }
-    },
-    "paper_efficiency": {
-      "description": "Paper Figure 5(a) GSM8K quality-speed operating points. The speedup values are retained as paper context only and have zero gym coefficient because they are wall-clock dependent.",
-      "weight": 0.05,
+    "gsm8k_parallel_decoding": {
+      "description": "GSM8K (3-shot, official WeDLM prompt, greedy, at most 512 new tokens) decoded by a submitted decoding policy on the WeDLM-7B-Instruct checkpoint. Benefit: generated tokens per counted network forward. Constraint: answer accuracy, which must stay at or above a fixed floor (eval/<split>/config.json) and is also scored so that quality gains count.",
+      "weight": 1.0,
       "primary_metric": "gsm8k_accuracy",
       "metrics": {
         "gsm8k_accuracy": {
           "higher_is_better": true,
-          "coefficient": 0.8,
-          "description": "GSM8K accuracy paired with efficiency to prevent faster but degraded decoding from scoring as improvement."
-        },
-        "speedup_vs_vllm": {
-          "higher_is_better": true,
-          "coefficient": 0.0,
-          "description": "Paper-reported relative speedup against the vLLM operating point. Context only; local gym scoring uses token/forward counters instead of wall-clock speed."
-        }
-      },
-      "results": {
-        "wedlm_8b_instruct_conservative": {
-          "type": "proposed",
-          "gsm8k_accuracy": 92.3,
-          "speedup_vs_vllm": 1.97
-        },
-        "wedlm_8b_instruct_aggressive": {
-          "type": "proposed",
-          "gsm8k_accuracy": 79.7,
-          "speedup_vs_vllm": 3.2
-        }
-      }
-    },
-    "paper_streaming_ablation": {
-      "description": "Paper Figure 4(c) streaming parallel decoding versus block-wise decoding at tau=0.9.",
-      "weight": 0.05,
-      "primary_metric": "relative_speedup",
-      "metrics": {
-        "relative_speedup": {
-          "higher_is_better": true,
-          "coefficient": 0.0,
-          "description": "Paper-reported wall-clock relative speedup. Context only; not used for gym scoring because hardware varies across runs."
-        }
-      },
-      "results": {
-        "block_wise_decoding": {
-          "type": "baseline",
-          "relative_speedup": 1.0
-        },
-        "streaming_parallel_decoding": {
-          "type": "proposed",
-          "relative_speedup": 1.9
-        }
-      }
-    },
-      "curated_math_quality_efficiency": {
-        "description": "Workspace reproduction benchmark: exact answers on curated arithmetic prompts plus hardware-independent decoding efficiency.",
-        "weight": 0.65,
-        "primary_metric": "tokens_per_forward",
-        "metrics": {
-        "exact_answer_accuracy": {
-          "higher_is_better": true,
-          "coefficient": 8.0,
-          "description": "Exact final-answer accuracy on the curated arithmetic prompts."
-        },
-        "arithmetic_trace_validity": {
-          "higher_is_better": true,
           "coefficient": 1.0,
-          "description": "Fraction of explicit numeric arithmetic equations in the generated reasoning trace that evaluate correctly."
-        },
-        "slice_coverage": {
-          "higher_is_better": true,
-          "coefficient": 1.0,
-          "description": "Fraction of expected curated prompts with prediction artifacts; catches methods that skip difficult cases while preserving the evaluation contract."
-        },
-        "prompt_match_rate": {
-          "higher_is_better": true,
-          "coefficient": 1.0,
-          "description": "Fraction of scored predictions whose prompt text matches the canonical task, discouraging answer-only or altered-task artifacts."
-        },
-        "artifact_accounting_consistency": {
-          "higher_is_better": true,
-          "coefficient": 1.0,
-          "description": "Agreement between reported decoding metadata and token artifacts, discouraging metadata-only efficiency gains."
+          "description": "Fraction of GSM8K problems whose extracted final answer equals the gold answer (constraint side: parallel decoding must not cost quality). Runs below the evaluator's accuracy floor are failed runs."
         },
         "tokens_per_forward": {
           "higher_is_better": true,
-          "coefficient": 1.0,
-          "description": "Hardware-independent estimate of parallel decoding work per forward pass."
+          "coefficient": 4.0,
+          "description": "Generated output tokens divided by the network forwards the harness ran for them, summed over all problems (benefit side: the paper's hardware-independent speed quantity; each forward processes at most 32 token slots)."
         },
         "prefix_cacheability": {
           "higher_is_better": true,
-          "coefficient": 1.0,
-          "description": "Fraction of decoded token instances that correspond to retained output tokens, tracking useful parallel work."
-        },
-        "decode_forwards": {
-          "higher_is_better": false,
-          "coefficient": -0.3,
-          "description": "Number of forward passes used for decoding; lower values constrain efficiency improvements to fewer model calls."
+          "coefficient": 0.0,
+          "description": "Paper Eq. 4: generated tokens divided by all token instances fed to the network after prefill. Reported, not ranked: one-token-per-forward decoding sets it to 1.0 trivially."
         }
       },
       "results": {
-        "wedlm_one_by_one": {
+        "wedlm_streaming": {
+          "type": "proposed",
+          "gsm8k_accuracy": 0.8757
+        },
+        "one_position_per_step": {
           "type": "baseline",
-          "exact_answer_accuracy": 1.0,
-          "arithmetic_trace_validity": 1.0,
-          "slice_coverage": 1.0,
-          "prompt_match_rate": 1.0,
-          "artifact_accounting_consistency": 1.0,
-          "tokens_per_forward": 1.0,
-          "prefix_cacheability": 1.0,
-          "decode_forwards": 0
+          "gsm8k_accuracy": 0.8757
         },
-        "wedlm_7b_instruct": {
-          "type": "proposed",
-          "exact_answer_accuracy": 1.0,
-          "arithmetic_trace_validity": 1.0,
-          "slice_coverage": 1.0,
-          "prompt_match_rate": 1.0,
-          "artifact_accounting_consistency": 1.0,
-          "tokens_per_forward": 2.0,
-          "prefix_cacheability": 0.25,
-          "decode_forwards": 0
+        "ar_decoding": {
+          "type": "baseline"
         },
-        "wedlm_7b_aggressive": {
-          "type": "proposed",
-          "exact_answer_accuracy": 1.0,
-          "arithmetic_trace_validity": 1.0,
-          "slice_coverage": 1.0,
-          "prompt_match_rate": 1.0,
-          "artifact_accounting_consistency": 1.0,
-          "tokens_per_forward": 3.0,
-          "prefix_cacheability": 0.1875,
-          "decode_forwards": 0
+        "blockwise_decoding": {
+          "type": "baseline"
         }
-      }
+      },
+      "_result_sources": {
+        "one_position_per_step": "Paper Table 2, WeDLM-7B-Instruct GSM8K (3-shot) = 87.57, obtained with the paper's unified step-wise scheme (one lowest-entropy position per step, W=6, lambda=0.10) at sampling temperature 0.1. The gym decodes greedily and its hidden split mixes GSM8K test and train problems, so the gym's value sits a little higher.",
+        "wedlm_streaming": "The paper reports no separate GSM8K accuracy for WeDLM-7B-Instruct under streaming parallel decoding; its claim is that streaming keeps the checkpoint's quality, so the Table 2 value of the same checkpoint (87.57) is the paper-side reference. Speed is reported only in wall-clock terms (below).",
+        "ar_decoding": "Sequential one-token-per-forward decoding of the same checkpoint. The paper's AR baselines are different models (Qwen2.5-7B-Instruct 89.91 on GSM8K) served by vLLM; no number on the gym's scale.",
+        "blockwise_decoding": "Paper Figure 4(c) baseline (block-wise decoding with stop-and-wait); reported only as wall-clock throughput."
+      },
+      "_paper_table2_instruct_gsm8k": {
+        "qwen2_5_7b_instruct": 89.91,
+        "wedlm_7b_instruct": 87.57,
+        "qwen3_8b_instruct": 89.91,
+        "wedlm_8b_instruct": 92.27
+      },
+      "_paper_fig4c_streaming_vs_blockwise_tau0_9": {
+        "streaming_tokens_per_second": 423,
+        "blockwise_tokens_per_second": 221,
+        "relative_speedup": 1.9
+      },
+      "_paper_fig5a_gsm8k_pareto_wedlm_8b_instruct": {
+        "conservative_tau0_2_lambda0_01": {
+          "gsm8k_accuracy": 92.3,
+          "speedup_vs_vllm_ar": 1.97
+        },
+        "aggressive_tau0_9_lambda0_01": {
+          "gsm8k_accuracy": 79.7,
+          "speedup_vs_vllm_ar": 3.2
+        }
+      },
+      "_scale_note": "The paper's speedups are wall-clock throughput against vLLM on its own hardware and are not on the gym's scale; the gym uses the hardware-independent tokens-per-forward count instead. The paper's 8B numbers are for a different checkpoint. Reference decoding settings are the released engine defaults (window 16, entropy threshold 0.4, position penalty 0.02)."
     }
   }
 }

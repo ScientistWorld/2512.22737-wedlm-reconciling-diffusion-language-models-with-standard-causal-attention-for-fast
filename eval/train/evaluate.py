@@ -275,6 +275,15 @@ def main() -> None:
     write_scores(scores_path, subs, results, diagnostics, n_items, floor)
 
 
+def _last_error(name: str) -> str:
+    log = RUNS / f"{name}.log"
+    if not log.exists():
+        return "no log"
+    lines = [ln.strip() for ln in log.read_text(errors="replace").splitlines() if ln.strip()]
+    errs = [ln for ln in lines if "Error" in ln or "Exception" in ln]
+    return (errs or lines or ["empty log"])[-1][:300]
+
+
 def score_all(subs, statuses, n_items):
     # Answers are loaded only now, after every policy has finished decoding.
     labels_by_id = {row["id"]: str(row["answer"]) for row in read_jsonl(LABELS)}
@@ -295,7 +304,7 @@ def score_all(subs, statuses, n_items):
             if tokenizer is None:
                 raise RuntimeError("tokenizer unavailable")
             if not out.exists():
-                raise RuntimeError(f"no harness records ({statuses.get(sub.name, 'not run')})")
+                raise RuntimeError(f"no harness records ({statuses.get(sub.name, 'not run')}; {_last_error(sub.name)})")
             metrics, diag = score_records(out, n_items, labels, tokenizer, floor)
         except Exception as exc:  # failed run -> worst value in every scored metric
             metrics, diag = dict(WORST), {"status": f"failed: {exc}"}

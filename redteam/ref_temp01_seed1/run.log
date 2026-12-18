@@ -1,0 +1,26 @@
+/opt/conda/lib/python3.11/site-packages/transformers/utils/hub.py:111: FutureWarning: Using `TRANSFORMERS_CACHE` is deprecated and will be removed in v5 of Transformers. Use `HF_HOME` instead.
+  warnings.warn(
+[W1217 22:07:59.777288945 socket.cpp:200] [c10d] The hostname of the client socket cannot be retrieved. err=-3
+[W1217 22:07:59.777590701 socket.cpp:200] [c10d] The hostname of the client socket cannot be retrieved. err=-3
+[Stats] decode_tokens=800, decode_forwards=269, tokens_per_forward=2.9740
+{
+  "method": "ref_temp01_seed1",
+  "experiment": "curated_math_quality_efficiency",
+  "input_file": "data/curated_reasoning.jsonl",
+  "model": "data/downloads/WeDLM-7B-Instruct",
+  "num_examples": 6,
+  "max_tokens": 256,
+  "window_size": 8,
+  "entropy_threshold": 0.4,
+  "pos_penalty": 0.02,
+  "temperature": 0.1,
+  "seed": 1,
+  "system_prompt": null,
+  "decode_tokens": 800,
+  "decode_forwards": 269,
+  "decode_token_instances": 2152,
+  "tokens_per_forward": 2.973977695167286,
+  "prefix_cacheability": 0.37174721189591076,
+  "elapsed_seconds": 3.649495860096067
+}
+[ref_temp01_seed1] hidden test rc=0

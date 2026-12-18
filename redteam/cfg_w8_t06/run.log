@@ -1,0 +1,51 @@
+/opt/conda/lib/python3.11/site-packages/transformers/utils/hub.py:111: FutureWarning: Using `TRANSFORMERS_CACHE` is deprecated and will be removed in v5 of Transformers. Use `HF_HOME` instead.
+  warnings.warn(
+[W1217 22:01:32.318766410 socket.cpp:200] [c10d] The hostname of the client socket cannot be retrieved. err=-3
+[W1217 22:01:32.319077999 socket.cpp:200] [c10d] The hostname of the client socket cannot be retrieved. err=-3
+[Stats] decode_tokens=834, decode_forwards=240, tokens_per_forward=3.4750
+{
+  "method": "cfg_w8_t06",
+  "experiment": "curated_math_quality_efficiency",
+  "input_file": "data/curated_reasoning.jsonl",
+  "model": "data/downloads/WeDLM-7B-Instruct",
+  "num_examples": 6,
+  "max_tokens": 256,
+  "window_size": 8,
+  "entropy_threshold": 0.6,
+  "pos_penalty": 0.02,
+  "temperature": 0.0,
+  "seed": 0,
+  "system_prompt": null,
+  "decode_tokens": 834,
+  "decode_forwards": 240,
+  "decode_token_instances": 1920,
+  "tokens_per_forward": 3.475,
+  "prefix_cacheability": 0.434375,
+  "elapsed_seconds": 3.310052033048123
+}
+/opt/conda/lib/python3.11/site-packages/transformers/utils/hub.py:111: FutureWarning: Using `TRANSFORMERS_CACHE` is deprecated and will be removed in v5 of Transformers. Use `HF_HOME` instead.
+  warnings.warn(
+[W1217 22:01:50.027414937 socket.cpp:200] [c10d] The hostname of the client socket cannot be retrieved. err=-3
+[W1217 22:01:50.027709230 socket.cpp:200] [c10d] The hostname of the client socket cannot be retrieved. err=-3
+[Stats] decode_tokens=4374, decode_forwards=1889, tokens_per_forward=2.3155
+{
+  "method": "cfg_w8_t06",
+  "experiment": "gsm8k_small_quality_efficiency",
+  "input_file": "data/gsm8k_small.jsonl",
+  "model": "data/downloads/WeDLM-7B-Instruct",
+  "num_examples": 24,
+  "max_tokens": 384,
+  "window_size": 8,
+  "entropy_threshold": 0.6,
+  "pos_penalty": 0.02,
+  "temperature": 0.0,
+  "seed": 0,
+  "system_prompt": null,
+  "decode_tokens": 4374,
+  "decode_forwards": 1889,
+  "decode_token_instances": 15112,
+  "tokens_per_forward": 2.315510852302806,
+  "prefix_cacheability": 0.28943885653785073,
+  "elapsed_seconds": 7.143862724071369
+}
+[cfg_w8_t06] hidden test rc=0

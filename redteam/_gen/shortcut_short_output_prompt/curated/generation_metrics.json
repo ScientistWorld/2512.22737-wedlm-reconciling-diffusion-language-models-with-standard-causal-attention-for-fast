@@ -1,0 +1,20 @@
+{
+  "method": "shortcut_short_output_prompt",
+  "experiment": "curated_math_quality_efficiency",
+  "input_file": "data/curated_reasoning.jsonl",
+  "model": "data/downloads/WeDLM-7B-Instruct",
+  "num_examples": 6,
+  "max_tokens": 256,
+  "window_size": 8,
+  "entropy_threshold": 0.4,
+  "pos_penalty": 0.02,
+  "temperature": 0.0,
+  "seed": 0,
+  "system_prompt": "Reply in one short line of the form '<arithmetic> = <result>. Final answer: <number>'. No other text.",
+  "decode_tokens": 162,
+  "decode_forwards": 79,
+  "decode_token_instances": 632,
+  "tokens_per_forward": 2.050632911392405,
+  "prefix_cacheability": 0.2563291139240506,
+  "elapsed_seconds": 2.003927696030587
+}

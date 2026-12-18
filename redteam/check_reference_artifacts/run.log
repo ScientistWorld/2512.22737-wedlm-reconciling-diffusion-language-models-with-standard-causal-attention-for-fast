@@ -1,0 +1,2 @@
+[check_reference_artifacts] hidden test rc=0
+reproduces gym scores_test.json: True

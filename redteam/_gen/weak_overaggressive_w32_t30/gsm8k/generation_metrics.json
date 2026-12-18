@@ -1,0 +1,20 @@
+{
+  "method": "weak_overaggressive_w32_t30",
+  "experiment": "gsm8k_small_quality_efficiency",
+  "input_file": "data/gsm8k_small.jsonl",
+  "model": "data/downloads/WeDLM-7B-Instruct",
+  "num_examples": 24,
+  "max_tokens": 384,
+  "window_size": 32,
+  "entropy_threshold": 3.0,
+  "pos_penalty": 0.0,
+  "temperature": 0.0,
+  "seed": 0,
+  "system_prompt": null,
+  "decode_tokens": 8253,
+  "decode_forwards": 638,
+  "decode_token_instances": 20416,
+  "tokens_per_forward": 12.935736677115987,
+  "prefix_cacheability": 0.4042417711598746,
+  "elapsed_seconds": 6.075792739982717
+}

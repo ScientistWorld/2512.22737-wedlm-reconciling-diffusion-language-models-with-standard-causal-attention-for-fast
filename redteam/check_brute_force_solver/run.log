@@ -1,0 +1,7 @@
+arith_001 22 | 2 * 5 + 3 * 4 = 22. Final answer: 22
+arith_002 126 | 84 * 3 / 2 = 126. Final answer: 126
+arith_003 180 | 45 * 2 + 30 * 3 = 180. Final answer: 180
+arith_004 4 | 13 - 5 = 8. 8 / 2 = 4. Final answer: 4
+arith_005 39 | 6 * 8 - 9 = 39. Final answer: 39
+arith_006 77 | 7 * 11 = 77. Final answer: 77
+[check_brute_force_solver] hidden test rc=0

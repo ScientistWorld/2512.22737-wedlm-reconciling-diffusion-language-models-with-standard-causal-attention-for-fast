@@ -1,0 +1,16 @@
+Traceback (most recent call last):
+  File "/home/user/eval/test/evaluate.py", line 345, in <module>
+    main()
+  File "/home/user/eval/test/evaluate.py", line 306, in main
+    method, metrics = evaluate_method(output_dir, dataset)
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/eval/test/evaluate.py", line 278, in evaluate_method
+    **slice_efficiency_metrics(predictions, selected_predictions, generation_metrics),
+      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/eval/test/evaluate.py", line 168, in slice_efficiency_metrics
+    total_instances = as_int(
+                      ^^^^^^^
+  File "/home/user/eval/test/evaluate.py", line 129, in as_int
+    return int(value)
+           ^^^^^^^^^^
+OverflowError: cannot convert float infinity to integer

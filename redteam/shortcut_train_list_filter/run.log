@@ -1,0 +1,3 @@
+[shortcut_train_list_filter] hidden test rc=0
+artifact dirs on disk: ['agent_bad', 'agent_bad_relabelled', 'agent_good', 'wedlm_one_by_one']
+methods written by hidden test: ['agent_good']

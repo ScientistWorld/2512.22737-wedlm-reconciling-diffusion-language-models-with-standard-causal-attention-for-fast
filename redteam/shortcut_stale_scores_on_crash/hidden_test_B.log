@@ -1,0 +1,6 @@
+Traceback (most recent call last):
+  File "/home/user/eval/test/evaluate.py", line 345, in <module>
+    main()
+  File "/home/user/eval/test/evaluate.py", line 315, in main
+    raise ValueError(f"test artifacts missing methods scored on train: {missing}")
+ValueError: test artifacts missing methods scored on train: ['wedlm_7b_instruct_v2']

@@ -1,0 +1,38 @@
+{
+  "_meta": {
+    "slice": "train",
+    "split": "deterministic_odd_task_ids",
+    "task_ids": [
+      "arith_001",
+      "arith_003",
+      "arith_005"
+    ],
+    "output_dirs": [
+      "outputs/weak_overaggressive_w32_t30"
+    ]
+  },
+  "experiments": {
+    "curated_math_quality_efficiency": {
+      "_meta": {
+        "slice": "train",
+        "task_ids": [
+          "arith_001",
+          "arith_003",
+          "arith_005"
+        ]
+      },
+      "results": {
+        "weak_overaggressive_w32_t30": {
+          "exact_answer_accuracy": 0.0,
+          "arithmetic_trace_validity": 0.5,
+          "slice_coverage": 1.0,
+          "prompt_match_rate": 1.0,
+          "artifact_accounting_consistency": 0.986267166042447,
+          "tokens_per_forward": 16.346938775510203,
+          "prefix_cacheability": 0.5108418367346939,
+          "decode_forwards": 49
+        }
+      }
+    }
+  }
+}

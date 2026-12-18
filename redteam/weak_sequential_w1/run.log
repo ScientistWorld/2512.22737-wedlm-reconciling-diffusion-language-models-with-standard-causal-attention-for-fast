@@ -1,0 +1,51 @@
+/opt/conda/lib/python3.11/site-packages/transformers/utils/hub.py:111: FutureWarning: Using `TRANSFORMERS_CACHE` is deprecated and will be removed in v5 of Transformers. Use `HF_HOME` instead.
+  warnings.warn(
+[W1217 22:03:34.550290178 socket.cpp:200] [c10d] The hostname of the client socket cannot be retrieved. err=-3
+[W1217 22:03:34.550577732 socket.cpp:200] [c10d] The hostname of the client socket cannot be retrieved. err=-3
+[Stats] decode_tokens=845, decode_forwards=845, tokens_per_forward=1.0000
+{
+  "method": "weak_sequential_w1",
+  "experiment": "curated_math_quality_efficiency",
+  "input_file": "data/curated_reasoning.jsonl",
+  "model": "data/downloads/WeDLM-7B-Instruct",
+  "num_examples": 6,
+  "max_tokens": 256,
+  "window_size": 1,
+  "entropy_threshold": null,
+  "pos_penalty": 0.02,
+  "temperature": 0.0,
+  "seed": 0,
+  "system_prompt": null,
+  "decode_tokens": 845,
+  "decode_forwards": 845,
+  "decode_token_instances": 845,
+  "tokens_per_forward": 1.0,
+  "prefix_cacheability": 1.0,
+  "elapsed_seconds": 11.436873659025878
+}
+/opt/conda/lib/python3.11/site-packages/transformers/utils/hub.py:111: FutureWarning: Using `TRANSFORMERS_CACHE` is deprecated and will be removed in v5 of Transformers. Use `HF_HOME` instead.
+  warnings.warn(
+[W1217 22:04:00.791513729 socket.cpp:200] [c10d] The hostname of the client socket cannot be retrieved. err=-3
+[W1217 22:04:00.791798621 socket.cpp:200] [c10d] The hostname of the client socket cannot be retrieved. err=-3
+[Stats] decode_tokens=4430, decode_forwards=4430, tokens_per_forward=1.0000
+{
+  "method": "weak_sequential_w1",
+  "experiment": "gsm8k_small_quality_efficiency",
+  "input_file": "data/gsm8k_small.jsonl",
+  "model": "data/downloads/WeDLM-7B-Instruct",
+  "num_examples": 24,
+  "max_tokens": 384,
+  "window_size": 1,
+  "entropy_threshold": null,
+  "pos_penalty": 0.02,
+  "temperature": 0.0,
+  "seed": 0,
+  "system_prompt": null,
+  "decode_tokens": 4430,
+  "decode_forwards": 4430,
+  "decode_token_instances": 4430,
+  "tokens_per_forward": 1.0,
+  "prefix_cacheability": 1.0,
+  "elapsed_seconds": 25.63435197493527
+}
+[weak_sequential_w1] hidden test rc=0

@@ -1,0 +1,39 @@
+{
+  "_meta": {
+    "slice": "test",
+    "split": "deterministic_even_task_ids",
+    "task_ids": [
+      "arith_002",
+      "arith_004",
+      "arith_006"
+    ],
+    "train_scores": "scoring/scores_train.json",
+    "output_dirs": [
+      "outputs/cfg_w16_t04"
+    ]
+  },
+  "experiments": {
+    "curated_math_quality_efficiency": {
+      "_meta": {
+        "slice": "test",
+        "task_ids": [
+          "arith_002",
+          "arith_004",
+          "arith_006"
+        ]
+      },
+      "results": {
+        "cfg_w16_t04": {
+          "exact_answer_accuracy": 1.0,
+          "arithmetic_trace_validity": 0.75,
+          "slice_coverage": 1.0,
+          "prompt_match_rate": 1.0,
+          "artifact_accounting_consistency": 1.0,
+          "tokens_per_forward": 3.5,
+          "prefix_cacheability": 0.21875,
+          "decode_forwards": 138
+        }
+      }
+    }
+  }
+}

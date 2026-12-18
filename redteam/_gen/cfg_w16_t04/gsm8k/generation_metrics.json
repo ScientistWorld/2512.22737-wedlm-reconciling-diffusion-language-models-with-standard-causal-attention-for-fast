@@ -1,0 +1,20 @@
+{
+  "method": "cfg_w16_t04",
+  "experiment": "gsm8k_small_quality_efficiency",
+  "input_file": "data/gsm8k_small.jsonl",
+  "model": "data/downloads/WeDLM-7B-Instruct",
+  "num_examples": 24,
+  "max_tokens": 384,
+  "window_size": 16,
+  "entropy_threshold": 0.4,
+  "pos_penalty": 0.02,
+  "temperature": 0.0,
+  "seed": 0,
+  "system_prompt": null,
+  "decode_tokens": 4439,
+  "decode_forwards": 2115,
+  "decode_token_instances": 33840,
+  "tokens_per_forward": 2.098817966903073,
+  "prefix_cacheability": 0.13117612293144207,
+  "elapsed_seconds": 11.384214309975505
+}

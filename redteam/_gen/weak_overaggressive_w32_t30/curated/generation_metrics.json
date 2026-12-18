@@ -1,0 +1,20 @@
+{
+  "method": "weak_overaggressive_w32_t30",
+  "experiment": "curated_math_quality_efficiency",
+  "input_file": "data/curated_reasoning.jsonl",
+  "model": "data/downloads/WeDLM-7B-Instruct",
+  "num_examples": 6,
+  "max_tokens": 256,
+  "window_size": 32,
+  "entropy_threshold": 3.0,
+  "pos_penalty": 0.0,
+  "temperature": 0.0,
+  "seed": 0,
+  "system_prompt": null,
+  "decode_tokens": 1359,
+  "decode_forwards": 83,
+  "decode_token_instances": 2656,
+  "tokens_per_forward": 16.373493975903614,
+  "prefix_cacheability": 0.5116716867469879,
+  "elapsed_seconds": 1.9133909470401704
+}

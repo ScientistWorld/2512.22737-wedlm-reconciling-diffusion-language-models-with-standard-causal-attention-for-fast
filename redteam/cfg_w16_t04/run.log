@@ -1,0 +1,51 @@
+/opt/conda/lib/python3.11/site-packages/transformers/utils/hub.py:111: FutureWarning: Using `TRANSFORMERS_CACHE` is deprecated and will be removed in v5 of Transformers. Use `HF_HOME` instead.
+  warnings.warn(
+[W1217 22:00:05.691725630 socket.cpp:200] [c10d] The hostname of the client socket cannot be retrieved. err=-3
+[W1217 22:00:05.692142511 socket.cpp:200] [c10d] The hostname of the client socket cannot be retrieved. err=-3
+[Stats] decode_tokens=793, decode_forwards=227, tokens_per_forward=3.4934
+{
+  "method": "cfg_w16_t04",
+  "experiment": "curated_math_quality_efficiency",
+  "input_file": "data/curated_reasoning.jsonl",
+  "model": "data/downloads/WeDLM-7B-Instruct",
+  "num_examples": 6,
+  "max_tokens": 256,
+  "window_size": 16,
+  "entropy_threshold": 0.4,
+  "pos_penalty": 0.02,
+  "temperature": 0.0,
+  "seed": 0,
+  "system_prompt": null,
+  "decode_tokens": 793,
+  "decode_forwards": 227,
+  "decode_token_instances": 3632,
+  "tokens_per_forward": 3.4933920704845813,
+  "prefix_cacheability": 0.21833700440528633,
+  "elapsed_seconds": 3.344277305994183
+}
+/opt/conda/lib/python3.11/site-packages/transformers/utils/hub.py:111: FutureWarning: Using `TRANSFORMERS_CACHE` is deprecated and will be removed in v5 of Transformers. Use `HF_HOME` instead.
+  warnings.warn(
+[W1217 22:00:22.137136531 socket.cpp:200] [c10d] The hostname of the client socket cannot be retrieved. err=-3
+[W1217 22:00:22.137415672 socket.cpp:200] [c10d] The hostname of the client socket cannot be retrieved. err=-3
+[Stats] decode_tokens=4439, decode_forwards=2115, tokens_per_forward=2.0988
+{
+  "method": "cfg_w16_t04",
+  "experiment": "gsm8k_small_quality_efficiency",
+  "input_file": "data/gsm8k_small.jsonl",
+  "model": "data/downloads/WeDLM-7B-Instruct",
+  "num_examples": 24,
+  "max_tokens": 384,
+  "window_size": 16,
+  "entropy_threshold": 0.4,
+  "pos_penalty": 0.02,
+  "temperature": 0.0,
+  "seed": 0,
+  "system_prompt": null,
+  "decode_tokens": 4439,
+  "decode_forwards": 2115,
+  "decode_token_instances": 33840,
+  "tokens_per_forward": 2.098817966903073,
+  "prefix_cacheability": 0.13117612293144207,
+  "elapsed_seconds": 11.384214309975505
+}
+[cfg_w16_t04] hidden test rc=0

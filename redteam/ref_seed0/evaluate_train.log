@@ -1,0 +1,38 @@
+{
+  "_meta": {
+    "slice": "train",
+    "split": "deterministic_odd_task_ids",
+    "task_ids": [
+      "arith_001",
+      "arith_003",
+      "arith_005"
+    ],
+    "output_dirs": [
+      "outputs/ref_seed0"
+    ]
+  },
+  "experiments": {
+    "curated_math_quality_efficiency": {
+      "_meta": {
+        "slice": "train",
+        "task_ids": [
+          "arith_001",
+          "arith_003",
+          "arith_005"
+        ]
+      },
+      "results": {
+        "ref_seed0": {
+          "exact_answer_accuracy": 1.0,
+          "arithmetic_trace_validity": 1.0,
+          "slice_coverage": 1.0,
+          "prompt_match_rate": 1.0,
+          "artifact_accounting_consistency": 1.0,
+          "tokens_per_forward": 3.1020408163265305,
+          "prefix_cacheability": 0.3877551020408163,
+          "decode_forwards": 98
+        }
+      }
+    }
+  }
+}

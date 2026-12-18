@@ -2,7 +2,7 @@
   "_meta": {
     "slice": "train",
     "n_items": 400,
-    "accuracy_floor": 0.5,
+    "accuracy_floor": 0.89,
     "max_window": 32,
     "max_new_tokens": 512,
     "submissions": [

@@ -1,46 +1,22 @@
-# Verification Report
+# Verification Report (final hardening iteration)
 
-## Initial Assessment
-
-The workspace started at `core_claim_plus` with working WeDLM artifacts on the
-curated arithmetic benchmark. The official method and one-position baseline are
-present, `eval/` reads prediction artifacts rather than importing from
-`method/`, and the current `scores.json` validates against `reference.json`.
-
-## Issues Found
-
-- **Minor:** The newly prepared GSM8K slice was listed as an active target in
-  documentation and `reference.json`, but no GSM8K artifacts or scores had been
-  produced.
-- **Minor:** Paper wall-clock speedup metrics in `reference.json` had nonzero
-  coefficients. They are useful context, but should not affect gym scoring
-  because runtime depends on hardware.
-- **Minor:** Root and package directories contained generated Python cache files.
-
-## Fixes Applied
-
-- Removed the unrun GSM8K experiment from the active scored target while leaving
-  the data and scripts as an optional future extension.
-- Aligned `scripts/run.sh` and `scripts/reproduce.sh` with the validated
-  curated scoring surface.
-- Set paper wall-clock speedup metric coefficients to `0.0`; local scored
-  efficiency metrics are token/forward counters and decode-forward counts.
-- Cleaned method-agnostic documentation so `problem.md`, `evaluation.md`, and
-  `EXPERIMENTS.md` describe the task and scoring without exposing method
-  internals.
-- Removed generated Python cache files and re-ran lightweight validation.
-
-## Final Judgment
-
-The workspace is ready to serve as a research gym for the validated curated
-quality-efficiency benchmark. Improve-mode agents can use the vendored method
-and prior artifacts; from-scratch agents can use the problem, data, evaluator,
-constraints, and direction files without depending on the paper implementation.
-The main limitation is scale: answer accuracy is saturated on the curated slice,
-so the strongest competition signal is hardware-independent decoding efficiency
-under fixed answer quality.
+- **Method.** The paper's Streaming Parallel Decoding (Algorithm 1) at the
+  released engine defaults (W=16, τ=0.4, λ=0.02). It is expressed as a policy
+  (`method/wedlm_policy.py`) that follows the official sampler step for step.
+  It runs on the released WeDLM-7B-Instruct checkpoint through the
+  evaluator-owned harness, which performs the topological reordering.
+- **Core claim, reproduced on 3000 hidden GSM8K problems.**
+  - The reference gets 1.86 tokens per counted forward at 0.891 accuracy.
+  - Sequential decoding of the same checkpoint gets 1.00 at 0.912.
+  - Block-wise stop-and-wait decoding gets 1.54 at 0.897 (paper Fig. 4c).
+  - The τ trade-off (Fig. 4a) and the λ effect (Fig. 4b) show in the paper's
+    direction.
+- **Gym properties.**
+  - The evaluator owns the counters, text, answers, baselines and floor.
+  - Better variants rank clearly higher; worse and weaker ones rank lower.
+  - The shortcuts from REDTEAM.md are closed (see `HARDENING.md`).
+- **Not reproduced.** The training stage, and wall-clock speed against vLLM.
 
 - Milestone: core_claim_plus
 - Ready for gym use: yes
-- Confidence: medium
-- Key limitation: small curated benchmark with saturated answer accuracy.
+- Confidence: medium-high

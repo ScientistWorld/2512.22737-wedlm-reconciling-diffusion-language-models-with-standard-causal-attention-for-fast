@@ -4,6 +4,17 @@
 
 ## Progress Log
 
+### [2026-12-18] - core_claim_plus
+- Replaced the 3-prompt test with an evaluator-owned decoding harness on 3000 hidden GSM8K problems. The harness counts every forward itself and accepts only the model's own predictions.
+- Restored the reference to the released engine defaults: W=16, τ=0.4, λ=0.02.
+- Added sequential, block-wise (paper Fig. 4c) and one-position-per-step baselines, all owned by the evaluator.
+- Reference vs baselines on the hidden test:
+  - reference: 1.862 tokens/forward at 0.891 accuracy;
+  - sequential decoding: 1.000 at 0.912;
+  - block-wise decoding: 1.544 at 0.897.
+- The τ and λ effects show in the paper's direction.
+- Better variants rank higher, worse ones lower, and all major shortcuts fail. Details are in `HARDENING.md`.
+
 ### [2026-06-04 13:44] - core_claim_plus
 - Validated that the workspace runs the official WeDLM engine with streaming parallel decoding, not a surrogate implementation.
 - Reproduced the core quality-efficiency claim on the curated arithmetic benchmark: WeDLM and the one-position baseline both reached 1.000 exact-answer accuracy, while WeDLM reduced decode forwards from 845 to 258.

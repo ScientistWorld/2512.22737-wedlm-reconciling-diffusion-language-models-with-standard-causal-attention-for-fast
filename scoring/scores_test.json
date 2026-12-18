@@ -2,7 +2,7 @@
   "_meta": {
     "slice": "test",
     "n_items": 3000,
-    "accuracy_floor": 0.5,
+    "accuracy_floor": 0.87,
     "max_window": 32,
     "max_new_tokens": 512,
     "submissions": [

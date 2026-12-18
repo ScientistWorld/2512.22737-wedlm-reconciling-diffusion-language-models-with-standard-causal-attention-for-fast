@@ -1,31 +1,41 @@
-# Train/Test Evaluation Design Notes
+# Train/Test Evaluation Design Notes (final hardening iteration)
 
-## Checked
+## Design
 
-- Reviewed `scripts/evaluate_train.sh` and `scripts/evaluate_test.sh` side by side. They enumerate prediction artifact directories under `outputs/`, call the matching `eval/train/` or `eval/test/` evaluator, and write `scoring/scores_train.json` or `scoring/scores_test.json` respectively.
-- Checked that neither wrapper hardcodes a method name; both discover methods from artifact directories.
-- Checked `eval/train/` and `eval/test/` for cross-import leakage. The evaluators duplicate their logic and do not import from each other.
-- Checked that the evaluators read method-produced artifacts (`predictions.jsonl` and `generation_metrics.json`) rather than regenerating method outputs inline.
-- Checked `scoring/reference.json` for paper-agreement metric names and missing metric metadata.
-- Confirmed no `scoring/scores_train.json` or `scoring/scores_test.json` stubs exist.
+- **Harness.** `eval/train/` and `eval/test/` each hold their own copy of the
+  decoding harness (`harness.py`), the evaluator (`evaluate.py`), the
+  evaluator-owned baselines (`baselines.py`) and the quality floor
+  (`config.json`). They share no imports, and neither imports `method/`.
+- **Submissions.** A submission is `outputs/<name>/submission.json`, which
+  points at a decoding-policy class. Both scripts discover every submission on
+  disk and always add the three baselines with the evaluator's own code.
+- **Child runs.** Each submission runs in its own subprocess through the
+  harness. The child writes raw per-item records: token ids, forwards and
+  token instances.
+- **Scoring.** The parent deletes the score file first. After all children
+  exit, it loads the answers and re-decodes the token ids with its own
+  byte-level BPE decoder. It then recomputes accuracy, tokens/forward and
+  prefix cacheability.
+- **Failures.** Impossible records, rule violations, crashes, uncounted network
+  calls and accuracy below the floor all give the worst value in every metric.
+- **Splits.**
+  - Test: 3000 GSM8K problems (all 1319 test plus 1681 train), only in
+    `eval/test/`.
+  - Train: 400 other GSM8K-train problems in `data/`.
+  - `eval/test/build_split.py` (seed 20251226) rebuilds both splits from
+    public GSM8K.
 
-## Changed
+## Checks run
 
-- Added `prompt_match_rate` to both train and test evaluators. This scores whether each prediction preserves the canonical prompt text for the held task, making altered-task or answer-only artifacts easier to detect.
-- Added `artifact_accounting_consistency` to both train and test evaluators. This compares reported `decode_tokens`, `decode_forwards`, `tokens_per_forward`, and token-instance accounting against the emitted `token_ids`, reducing the shortcut where a future method improves efficiency by editing metadata only.
-- Added both new metrics to `scoring/reference.json` under `curated_math_quality_efficiency`.
-- Added required `description` fields to all nonzero metrics in `scoring/reference.json`.
-
-## Static Checks Run
-
-- `bash -n scripts/evaluate_train.sh`
-- `bash -n scripts/evaluate_test.sh`
-- `python -m json.tool scoring/reference.json`
-- `python validate.py --reference-only`
-- `python -m py_compile eval/train/evaluate.py eval/test/evaluate.py`
-
-## Runtime Concerns For Next Iteration
-
-- The curated arithmetic split is still very small: three visible tasks and three held-out tasks. Exact-answer accuracy may saturate for many methods, so the new prompt and accounting checks are important but do not fully replace a larger or more diverse held-out set.
-- The evaluation still depends on future methods producing `token_ids` if they want full `artifact_accounting_consistency`. Methods that produce correct generations but omit token IDs will be penalized on the accounting metric; this is intentional for efficiency claims, but the runner should confirm the artifact contract is clearly documented for future agents.
-- The held-out test slice currently uses different task IDs from the same small curated dataset. It catches narrow train-task overfitting, but it is not a strong OOD split.
+- Login-node logic test with a stub model:
+  - injection, committing unprocessed slots and window overflow raise
+    `PolicyError`;
+  - view tampering has no effect;
+  - verified decoding reproduces sequential decoding;
+  - stop rules work.
+- GPU self-check (`hardening/selfcheck.py`): the lean batched model agrees with
+  the released HF implementation on every argmax, for prefill and for a
+  reordered window. Flash and SDPA agree, and a batch agrees with a single lane.
+- The full hidden test and train slice for the reference, 3 baselines, 8
+  variants and 7 shortcut policies (see `HARDENING.md`).
+- `python validate.py` passes.

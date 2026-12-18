@@ -2,48 +2,51 @@
 
 ## Research Question
 
-How can a language-generation system produce high-quality answers while
-increasing the amount of useful generated text obtained from each decoding
-forward pass?
+A language model can be asked to produce more than one output token per network
+forward pass. How many useful output tokens can a decoding procedure obtain per
+forward pass from a fixed, released checkpoint, without making the answers worse?
 
-The validated benchmark focuses on short math and structured-reasoning prompts
-from a fast curated arithmetic set. A submitted method receives a prompt,
-generates normal text, and is evaluated on whether the final numeric answer is
-correct and whether its decoding counters show useful parallel progress.
+## Setting
 
-## Why It Matters
-
-Autoregressive generation normally advances one token at a time. A successful
-system that preserves quality while committing multiple useful tokens per
-forward can reduce inference cost without changing the user-facing task.
+- **Model.** The released `tencent/WeDLM-7B-Instruct` checkpoint (bf16), fixed.
+  Training or fine-tuning it is out of scope: the hidden test only runs decoding.
+  Besides the usual next-token prediction at every input position, the checkpoint
+  can also predict the token at a position that is fed as the special mask token
+  (`151665`). The two kinds of prediction can be mixed in one forward pass.
+- **Task.** GSM8K grade-school math word problems. Every problem uses the same
+  fixed 3-shot prompt (`FEWSHOT_PREFIX` + `Question: {q}\nAnswer:\n`). Decoding is
+  greedy and stops at an end-of-text token, at the strings `Question` or `Problem`,
+  or after 512 new tokens.
+- **What you submit.** A *decoding policy*: a Python class that the evaluator
+  calls after every forward pass it runs. The policy decides which model
+  predictions to accept and which positions to work on next. The evaluator owns
+  the model, the KV cache, the prompt, the counters and the final text. A policy
+  can only accept tokens that are the model's own argmax predictions from a
+  forward the evaluator ran and counted. The full interface is in
+  `briefing/evaluation.md`.
 
 ## Inputs
 
-Each example contains:
-
-- `task_id`: stable example identifier
-- `prompt`: user-facing prompt text
-- `answer`: expected final numeric answer
-- `question`: original source question when available
+For every problem, the policy sees only what the model predicted in the last
+forward pass: per-slot predicted tokens, entropies, top-1 and top-2
+probabilities and full logits. It also sees the tokens committed so far and its
+own forward count. It never sees the question text separately from the prompt,
+or any answer.
 
 ## Outputs
 
-Methods write `predictions.jsonl` with one row per example:
+The evaluator records the committed token ids, the number of forwards and the
+number of token instances processed for each problem. You do not write
+predictions or counters; you register a submission instead:
 
-- `task_id`
-- `prompt`
-- `generation`
-- `method`
-
-The evaluator loads canonical answers from the tracked dataset. It ignores any
-answer field a method includes in its prediction artifact.
-
-Generation metadata should also be written as `generation_metrics.json` when
-the method can expose decoding counters.
+```
+outputs/<name>/submission.json
+{"method": "<name>", "policy": "path/to/file.py:ClassName", "kwargs": {...}}
+```
 
 ## Success Criteria
 
-A successful method should maintain exact final-answer accuracy while improving
-hardware-independent decoding-efficiency metrics such as generated tokens per
-decode forward. Efficiency numbers must come from the generation run itself,
-not from evaluator-side synthesis.
+More generated tokens per counted forward pass (benefit), at GSM8K answer
+accuracy that stays at or above a fixed floor and preferably does not drop at all
+(constraint). Sequential one-token-per-forward decoding of the same checkpoint
+defines the quality level to preserve.

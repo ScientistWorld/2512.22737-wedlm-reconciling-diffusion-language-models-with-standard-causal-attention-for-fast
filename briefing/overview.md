@@ -4,27 +4,31 @@
 - **Title:** WeDLM: Reconciling Diffusion Language Models with Standard Causal Attention for Fast Inference
 - **Domain:** Language model inference
 - **TL;DR:** WeDLM makes diffusion-style parallel token recovery compatible with
-  causal attention and KV caching so multiple cache-valid tokens can be
-  committed per decoding forward.
+  causal attention and KV caching, so several cache-valid tokens can be committed
+  per decoding forward.
 
 ## Short Summary
 
 WeDLM targets the inference bottleneck of token-by-token autoregressive
-generation. It combines causal mask recovery, dual-stream masking, and streaming
+generation. It combines causal mask recovery, dual-stream masking and streaming
 parallel decoding to recover masked tokens under standard causal attention while
-growing a reusable left-to-right prefix. The paper reports that this preserves
-or improves quality relative to strong autoregressive backbones and increases
-inference efficiency against optimized serving baselines.
+growing a reusable left-to-right prefix. The paper reports two things:
+- quality is preserved or improved relative to strong autoregressive backbones;
+- inference is faster than optimized AR serving.
 
-This reproduction packages the official implementation and evaluates released
-WeDLM weights on a small curated reasoning benchmark. The scores measure both
-answer quality and cache-friendly decoding efficiency.
+This gym fixes the released WeDLM-7B-Instruct checkpoint and the GSM8K task.
+It measures a submitted decoding policy through an evaluator-owned harness that:
+- counts every forward itself;
+- scores generated tokens per forward together with answer accuracy.
 
-## Key Results
+## Key Results (hidden test, 3000 GSM8K problems)
 
-- The reproduced conservative and aggressive WeDLM settings both achieved exact
-  final-answer accuracy on the curated benchmark.
-- Both WeDLM settings committed more than one generated token per decode forward,
-  while the one-position baseline remained at one token per forward.
-- The aggressive operating point further reduced decode forwards, exposing an
-  additional quality-efficiency setting.
+- The reference, streaming parallel decoding with the released engine defaults,
+  gets 1.86 tokens per forward at 0.891 accuracy.
+- Sequential decoding of the same checkpoint gets 1.00 tokens per forward at
+  0.912 accuracy.
+- Block-wise stop-and-wait decoding gets 1.54 tokens per forward at 0.897
+  accuracy; the paper's Fig. 4(c) shows the same streaming-over-block-wise
+  ordering.
+- There is headroom above the reference. Policies written during hardening
+  reached 2.8 to 3.7 tokens per forward at 0.906 to 0.909 accuracy.

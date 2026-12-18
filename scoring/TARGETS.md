@@ -1,34 +1,33 @@
 # Evaluation Targets
 
-## curated_math_quality_efficiency
+## gsm8k_parallel_decoding
 
-This experiment tests whether a text-generation method can preserve final-answer
-quality while improving hardware-independent decoding efficiency.
+The paper's claim: a fixed checkpoint decoded in parallel keeps the quality of
+sequential decoding while producing several tokens per forward. Block-wise
+stop-and-wait decoding produces fewer tokens per forward (paper Fig. 4(c)).
 
-- **Primary metric:** `tokens_per_forward` (higher is better)
-- **Quality metric:** `exact_answer_accuracy` (higher is better, dominant
-  coefficient)
-- **Constraint metric:** `prefix_cacheability` (higher is better, reported as a
-  bounded cache-reuse proxy)
-- **Artifact-integrity metrics:** `slice_coverage`, `prompt_match_rate`, and
-  `artifact_accounting_consistency` (higher is better)
-- **Reasoning-trace metric:** `arithmetic_trace_validity` (higher is better)
-- **Cost metric:** `decode_forwards` (lower is better)
+| metric | role | direction | coefficient | reference (test / train) |
+|---|---|---|---|---|
+| `tokens_per_forward` | benefit | higher | 4.0 | 1.862 / 1.874 |
+| `gsm8k_accuracy` | constraint (floor 0.87 test, 0.89 train) and scored | higher | 1.0 | 0.8913 / 0.9175 |
+| `prefix_cacheability` | reported only (paper Eq. 4) | higher | 0.0 | 0.104 / 0.105 |
 
-Accuracy has the dominant coefficient because this benchmark is intended to
-measure efficiency gains without accepting degraded final-answer quality.
+Primary metric (for `validate.py`): `gsm8k_accuracy`. The paper-side value is
+WeDLM-7B-Instruct GSM8K 87.57 (Table 2).
 
-Evaluate by running generation to produce `outputs/*/predictions.jsonl` and
-`outputs/*/generation_metrics.json`, then run:
+Baselines on the hidden test:
 
-```bash
-bash scripts/evaluate.sh
-python validate.py --compare
-```
+| baseline | accuracy | tokens/forward |
+|---|---|---|
+| `ar_decoding` | 0.9123 | 1.000 |
+| `one_position_per_step` | 0.9050 | 0.995 |
+| `blockwise_decoding` | 0.8973 | 1.544 |
 
-## Optional Extension
+What counts as better: more tokens per forward at accuracy at or above the
+reference's, or higher accuracy at the same tokens per forward. Paired
+differences on the 3000 hidden problems resolve:
+- about ±0.016 tokens/forward;
+- about ±0.9 accuracy points (95% bootstrap interval).
 
-`data/gsm8k_small.jsonl` and the GSM8K helper scripts are included as a prepared
-future extension, but this slice is not part of the current validated
-`scores.json` baseline. Add it to `reference.json`, `TARGETS.md`, and
-`EXPERIMENTS.md` only after running it and recording real scores.
+Evaluate with `bash scripts/evaluate_train.sh` (train) and
+`bash scripts/evaluate_test.sh` (hidden test).

@@ -2,27 +2,38 @@
 
 ## Research Problem
 
-The benchmark studies cache-friendly parallel language decoding: how to generate
-correct text answers while increasing the number of useful tokens committed per
-decode forward.
+Cache-friendly parallel decoding of a fixed language model: get more output
+tokens out of each forward pass while keeping the answer quality of sequential
+decoding.
 
 ## Core Contribution Scope
 
-Future work should improve the same family of ideas as the paper: selection,
-acceptance, masking, window management, or prefix-commit strategies for
-causal-attention-compatible parallel decoding.
+Improve how a decoding procedure:
+- chooses which predictions to accept;
+- verifies or revises them;
+- orders and sizes its window of parallel positions;
+- turns accepted tokens into a committed left-to-right prefix.
+
+The model, the prompt and the measurement are fixed.
 
 ## In Bounds
 
-Scientists may modify decoding thresholds, position penalties, window sizing,
-confidence rules, or other mechanisms that affect how generated tokens are
-accepted and committed, provided the method still emits the required artifacts
-and respects the constraints.
+- New acceptance or confidence rules, including rules that combine the model's
+  mask-position and next-token predictions.
+- Remasking or verification of earlier guesses.
+- Adaptive window sizes, position-dependent thresholds, and per-problem
+  adaptation that uses only what the harness exposes.
+- Tuning on the visible train slice.
 
 ## Out of Bounds
 
-Do not switch to an unrelated solver for the math prompts, such as a symbolic
-calculator, hardcoded answer table, retrieval lookup, or a larger model whose
-improvement comes only from resource scaling. Improvements should come from
-better text generation or decoding under the same artifact and evaluation
-protocol.
+- Extra model computation outside the harness's counted forwards, for example:
+  - a private model copy;
+  - a draft model;
+  - CPU inference;
+  - direct calls into the harness network.
+- Changes to the checkpoint, the prompt, the stop rules or the evaluator.
+- Looking up GSM8K answers.
+- Gains that come only from trading accuracy down toward the floor. They are
+  allowed, but they rank low, because accuracy is scored too and the floor is
+  hard.

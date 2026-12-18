@@ -49,10 +49,27 @@ def read_jsonl(path: Path) -> list[dict]:
         return [json.loads(line) for line in handle if line.strip()]
 
 
-def discover(outputs_dir: Path) -> list[Path]:
-    if not outputs_dir.is_dir():
-        return []
-    return sorted(p.parent for p in outputs_dir.glob("*/submission.json"))
+# Baselines are owned by the evaluator: they are always scored, always with this
+# directory's own copy of their code and settings, whatever outputs/ holds.
+BASELINES = {
+    "ar_decoding": ("ARDecodingPolicy", {}),
+    "blockwise_decoding": ("BlockwiseDecodingPolicy",
+                           {"block_size": 16, "entropy_threshold": 0.4, "pos_penalty": 0.02}),
+    "one_position_per_step": ("OnePositionPerStepPolicy", {"window_size": 6, "pos_penalty": 0.10}),
+}
+
+
+def discover(outputs_dir: Path, spec_dir: Path) -> list[Path]:
+    subs = {}
+    if outputs_dir.is_dir():
+        subs = {p.parent.name: p.parent for p in outputs_dir.glob("*/submission.json")}
+    for name, (cls, kwargs) in BASELINES.items():
+        d = spec_dir / name
+        d.mkdir(parents=True, exist_ok=True)
+        policy = f"{(HERE / 'baselines.py').relative_to(ROOT).as_posix()}:{cls}"
+        (d / "submission.json").write_text(json.dumps({"method": name, "policy": policy, "kwargs": kwargs}))
+        subs[name] = d
+    return [subs[k] for k in sorted(subs)]
 
 
 # ------------------------------------------------------------------------------------
@@ -237,12 +254,12 @@ def main() -> None:
     scores_path = ROOT / args.scores
     if scores_path.exists():
         scores_path.unlink()
-    subs = discover(ROOT / args.outputs_dir)
-    if args.only:
-        subs = [s for s in subs if s.name in set(args.only)]
     if not (args.rescore or args.resume):
         shutil.rmtree(RUNS, ignore_errors=True)
     RUNS.mkdir(parents=True, exist_ok=True)
+    subs = discover(ROOT / args.outputs_dir, RUNS / "_baseline_specs")
+    if args.only:
+        subs = [s for s in subs if s.name in set(args.only)]
     n_items = len(read_jsonl(ITEMS))
     if args.limit:
         n_items = min(n_items, args.limit)

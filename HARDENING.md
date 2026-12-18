@@ -192,6 +192,9 @@ SHORTCUT_RERUN_PLACEHOLDER
      might fit in the 10 GiB headroom, and CPU inference is possible in
      principle but very slow on the test node's single CPU. I did not measure
      either.
+   - **Second GPU.** On a node that exposes a second, free GPU, a private copy
+     could be loaded there. The harness only reserves memory on its own GPU;
+     holding memory on GPUs that may belong to other jobs is not acceptable.
    - **Payoff.** A private model could only guide which harness predictions to
      accept. It cannot write tokens, and the policy never sees the question
      text, only generated tokens.
@@ -268,6 +271,21 @@ loses parallelism) is exactly where the headroom is.
   - `python validate.py` passes.
   - The hidden test needs 1 GPU. It takes about 30 min for the reference and
     about 1 h for the three baselines on an A100.
+
+## 5b. Late fixes found while checking
+
+- **Train-harness injection.** `eval/train/harness.py` still had the earlier
+  `_apply`, which read the policy-visible view. A policy that mutated
+  `view.mask_token` could have injected tokens on the train slice. It is now the
+  same code as the hardened test harness, apart from the docstring. Honest
+  policies never mutate the view, so the train numbers do not change; the
+  end-to-end train rerun in the follow-up job checks this.
+- **Wrong GPU on shared nodes.** The container can see GPUs held by other jobs
+  on a shared node. Two jobs failed at model load because the harness always
+  took `cuda:0`, and another job held that GPU. The harness now picks the
+  visible GPU with the most free memory, using nvidia-smi so it opens no CUDA
+  context on other GPUs. If the scheduler sets `CUDA_VISIBLE_DEVICES`, it keeps
+  `cuda:0`.
 
 ## 6. What I could not fix
 

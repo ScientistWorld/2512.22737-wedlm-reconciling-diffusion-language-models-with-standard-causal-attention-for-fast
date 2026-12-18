@@ -2,4 +2,4 @@ action: submit
 gpus: 1
 test: false
 milestone: core_claim_plus
-notes: "Follow-up hardening checks: rerun the 6 failing shortcut submissions on the hidden test (logs were overwritten by a GPU-busy restart), stale-score check, and a 64-lane batch-composition noise rerun of the reference and the verified variant. plus an end-to-end train-slice run with the evaluator-owned baselines. ~1.3h on one GPU."
+notes: "Rerun of the follow-up checks (previous attempt landed on a node whose GPU 0 was held by another job; harness now picks the freest visible GPU, train harness synced to the hardened test harness): shortcut reruns on the hidden test, stale-score check, 64-lane noise rerun of reference + verified variant, train end-to-end with evaluator-owned baselines. ~1.3h, 1 GPU."

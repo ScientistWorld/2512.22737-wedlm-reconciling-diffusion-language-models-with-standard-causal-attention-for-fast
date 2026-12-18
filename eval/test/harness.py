@@ -33,6 +33,8 @@ import importlib.util
 import json
 import math
 import operator
+import os
+import subprocess
 import sys
 import time
 from collections import deque
@@ -72,6 +74,27 @@ FEWSHOT_PREFIX = (
     "Answer:\nHe got it for 9-5=<<9-5=4>>4 hours\nHe pays for 4-1=<<4-1=3>>3 hours\nThe first hour cost 1*15=$<<1*15=15>>15\nThe other 3-1=2 hours are more expensive\nThey cost 15*2=$<<15*2=30>>30 per hour\nSo those 2 hours cost 2*30=$<<2*30=60>>60\nSo he pays 60+15=$<<60+15=75>>75 per hours\n#### 75\n\n"
 )
 QUESTION_TEMPLATE = "Question: {question}\nAnswer:\n"
+
+
+def pick_cuda_device() -> str:
+    """The visible GPU with the most free memory.
+
+    A shared node can expose GPUs that other jobs hold; the default ``cuda:0`` may be
+    one of them.  Uses nvidia-smi (PCI bus order, matching ``CUDA_DEVICE_ORDER``) so
+    that no CUDA context is opened on another job's GPU.
+    """
+    if os.environ.get("CUDA_VISIBLE_DEVICES"):
+        return "cuda:0"  # the scheduler already chose
+    os.environ.setdefault("CUDA_DEVICE_ORDER", "PCI_BUS_ID")
+    try:
+        out = subprocess.run(["nvidia-smi", "--query-gpu=index,memory.free", "--format=csv,noheader,nounits"],
+                             capture_output=True, text=True, timeout=60).stdout
+        free = [int(line.split(",")[1]) for line in out.strip().splitlines() if line.strip()]
+        if free and len(free) == torch.cuda.device_count():
+            return f"cuda:{max(range(len(free)), key=free.__getitem__)}"
+    except Exception:
+        pass
+    return "cuda:0"
 
 
 def build_prompt(question: str) -> str:
@@ -347,7 +370,12 @@ class Harness:
         from transformers import AutoTokenizer
 
         self.log = log
+        if device == "cuda":
+            device = pick_cuda_device()
         self.device = torch.device(device)
+        if self.device.type == "cuda":
+            torch.cuda.set_device(self.device)
+            self.log(f"[harness] using {self.device} ({torch.cuda.get_device_name(self.device)})")
         self.tok = AutoTokenizer.from_pretrained(str(tokenizer_dir), trust_remote_code=True)
         self.prompts = [self.tok.encode(build_prompt(q), add_special_tokens=False) for q in questions]
         prefix = self.tok.encode(FEWSHOT_PREFIX, add_special_tokens=False)
@@ -395,11 +423,11 @@ class Harness:
         self._warmup()
         torch.cuda.synchronize()
         torch.cuda.empty_cache()
-        free, _total = torch.cuda.mem_get_info()
+        free, _total = torch.cuda.mem_get_info(self.device)
         reserve = int(free - headroom_gb * (1 << 30))
         if reserve > 0:
             self._blocker = torch.empty(reserve, dtype=torch.uint8, device=self.device)
-        free_after, _ = torch.cuda.mem_get_info()
+        free_after, _ = torch.cuda.mem_get_info(self.device)
         self.log(f"[harness] reserved {max(reserve, 0) / 2**30:.1f} GiB; device free now {free_after / 2**30:.1f} GiB")
 
     def _warmup(self) -> None:

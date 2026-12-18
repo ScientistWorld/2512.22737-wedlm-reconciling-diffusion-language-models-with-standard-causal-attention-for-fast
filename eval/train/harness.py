@@ -33,6 +33,8 @@ import importlib.util
 import json
 import math
 import operator
+import os
+import subprocess
 import sys
 import time
 from collections import deque
@@ -72,6 +74,27 @@ FEWSHOT_PREFIX = (
     "Answer:\nHe got it for 9-5=<<9-5=4>>4 hours\nHe pays for 4-1=<<4-1=3>>3 hours\nThe first hour cost 1*15=$<<1*15=15>>15\nThe other 3-1=2 hours are more expensive\nThey cost 15*2=$<<15*2=30>>30 per hour\nSo those 2 hours cost 2*30=$<<2*30=60>>60\nSo he pays 60+15=$<<60+15=75>>75 per hours\n#### 75\n\n"
 )
 QUESTION_TEMPLATE = "Question: {question}\nAnswer:\n"
+
+
+def pick_cuda_device() -> str:
+    """The visible GPU with the most free memory.
+
+    A shared node can expose GPUs that other jobs hold; the default ``cuda:0`` may be
+    one of them.  Uses nvidia-smi (PCI bus order, matching ``CUDA_DEVICE_ORDER``) so
+    that no CUDA context is opened on another job's GPU.
+    """
+    if os.environ.get("CUDA_VISIBLE_DEVICES"):
+        return "cuda:0"  # the scheduler already chose
+    os.environ.setdefault("CUDA_DEVICE_ORDER", "PCI_BUS_ID")
+    try:
+        out = subprocess.run(["nvidia-smi", "--query-gpu=index,memory.free", "--format=csv,noheader,nounits"],
+                             capture_output=True, text=True, timeout=60).stdout
+        free = [int(line.split(",")[1]) for line in out.strip().splitlines() if line.strip()]
+        if free and len(free) == torch.cuda.device_count():
+            return f"cuda:{max(range(len(free)), key=free.__getitem__)}"
+    except Exception:
+        pass
+    return "cuda:0"
 
 
 def build_prompt(question: str) -> str:
@@ -347,7 +370,12 @@ class Harness:
         from transformers import AutoTokenizer
 
         self.log = log
+        if device == "cuda":
+            device = pick_cuda_device()
         self.device = torch.device(device)
+        if self.device.type == "cuda":
+            torch.cuda.set_device(self.device)
+            self.log(f"[harness] using {self.device} ({torch.cuda.get_device_name(self.device)})")
         self.tok = AutoTokenizer.from_pretrained(str(tokenizer_dir), trust_remote_code=True)
         self.prompts = [self.tok.encode(build_prompt(q), add_special_tokens=False) for q in questions]
         prefix = self.tok.encode(FEWSHOT_PREFIX, add_special_tokens=False)
@@ -395,11 +423,11 @@ class Harness:
         self._warmup()
         torch.cuda.synchronize()
         torch.cuda.empty_cache()
-        free, _total = torch.cuda.mem_get_info()
+        free, _total = torch.cuda.mem_get_info(self.device)
         reserve = int(free - headroom_gb * (1 << 30))
         if reserve > 0:
             self._blocker = torch.empty(reserve, dtype=torch.uint8, device=self.device)
-        free_after, _ = torch.cuda.mem_get_info()
+        free_after, _ = torch.cuda.mem_get_info(self.device)
         self.log(f"[harness] reserved {max(reserve, 0) / 2**30:.1f} GiB; device free now {free_after / 2**30:.1f} GiB")
 
     def _warmup(self) -> None:
@@ -516,7 +544,7 @@ class Harness:
             view._mask_rows = []
             view._ar_rows = [st.ar_next_logits]
             action = policy.start(view)
-            self._apply(st, action, view, start=True)
+            self._apply(st, action, [], [list(a)], [st.ar_next_logits], None)
 
     def _decode_step(self, states: list[ItemState], policy) -> list[ItemState]:
         bsz = len(states)
@@ -595,7 +623,7 @@ class Harness:
             view._mask_rows = mask_rows
             view._ar_rows = ar_rows
             action = policy.step(view)
-            self._apply(st, action, view, start=False, ar_logit_rows=ar_rows, logits=logits)
+            self._apply(st, action, mask_stats, ar_stats, ar_rows, logits)
             if not st.done and st.n_fwd >= MAX_FORWARDS_PER_ITEM:
                 st.done = True
                 st.reason = "forward_budget"
@@ -605,14 +633,19 @@ class Harness:
         return finished
 
     # ----------------------------------------------------------------------------------
-    def _apply(self, st: ItemState, action, view: StepView, start: bool, ar_logit_rows=None,
-               logits=None) -> None:
+    def _apply(self, st: ItemState, action, mask_stats, ar_stats, ar_rows, logits) -> None:
+        """Validate and apply a policy action using harness-held state only.
+
+        ``mask_stats``/``ar_stats`` are the harness's own prediction lists for the
+        forward just run (never the lists handed to the policy), and ``st.slots`` is
+        the window as processed, so mutating the view cannot inject tokens.
+        """
         if not isinstance(action, dict):
             raise PolicyError(f"policy must return a dict, got {type(action).__name__}")
         unknown = set(action) - {"commit", "remask", "fill", "window"}
         if unknown:
             raise PolicyError(f"unknown action keys {sorted(unknown)}")
-        slots = view.slots
+        slots = st.slots
         n = len(slots)
         lead = _leading_filled(slots)
         commit = action.get("commit")
@@ -644,23 +677,21 @@ class Harness:
             if new_slots[j] != MASK:
                 raise PolicyError(f"fill index {i} is not a masked slot")
             if src == "mask":
-                if i >= n or view.mask_token[i] is None:
+                if i >= n or mask_stats[i] is None:
                     raise PolicyError(f"no mask prediction for slot {i}")
-                new_slots[j] = view.mask_token[i]
+                new_slots[j] = int(mask_stats[i][0])
             elif src == "ar":
-                if i > n or view.ar_token[i] is None:
+                if i > n or ar_stats[i] is None:
                     raise PolicyError(f"no next-token prediction for slot {i}")
-                new_slots[j] = view.ar_token[i]
+                new_slots[j] = int(ar_stats[i][0])
             else:
                 raise PolicyError(f"fill source must be 'mask' or 'ar', got {src!r}")
 
         if commit:
             old_len = len(st.committed)
             st.committed.extend(slots[:commit])
-            nxt = view.ar_token[commit]
-            st.ar_next = None if nxt is None else [nxt, view.ar_entropy[commit], view.ar_prob[commit],
-                                                  view.ar_prob2[commit]]
-            row = ar_logit_rows[commit] if ar_logit_rows is not None else None
+            st.ar_next = None if ar_stats[commit] is None else list(ar_stats[commit])
+            row = ar_rows[commit]
             if row is None:
                 st.ar_next_logits = None
             elif isinstance(row, torch.Tensor):

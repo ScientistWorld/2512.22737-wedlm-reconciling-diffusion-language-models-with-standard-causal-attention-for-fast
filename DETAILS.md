@@ -4,30 +4,34 @@
 - **Title:** WeDLM: Reconciling Diffusion Language Models with Standard Causal Attention for Fast Inference
 - **Domain:** Language model inference
 - **TL;DR:** WeDLM makes diffusion-style parallel token recovery compatible with
-  causal attention and KV caching so multiple cache-valid tokens can be
-  committed per decoding forward.
+  causal attention and KV caching, so several cache-valid tokens can be committed
+  per decoding forward.
 
 ## Short Summary
 
 WeDLM targets the inference bottleneck of token-by-token autoregressive
-generation. It combines causal mask recovery, dual-stream masking, and streaming
+generation. It combines causal mask recovery, dual-stream masking and streaming
 parallel decoding to recover masked tokens under standard causal attention while
-growing a reusable left-to-right prefix. The paper reports that this preserves
-or improves quality relative to strong autoregressive backbones and increases
-inference efficiency against optimized serving baselines.
+growing a reusable left-to-right prefix. The paper reports two things:
+- quality is preserved or improved relative to strong autoregressive backbones;
+- inference is faster than optimized AR serving.
 
-This reproduction packages the official implementation and evaluates released
-WeDLM weights on a small curated reasoning benchmark. The scores measure both
-answer quality and cache-friendly decoding efficiency.
+This gym fixes the released WeDLM-7B-Instruct checkpoint and the GSM8K task.
+It measures a submitted decoding policy through an evaluator-owned harness that:
+- counts every forward itself;
+- scores generated tokens per forward together with answer accuracy.
 
-## Key Results
+## Key Results (hidden test, 3000 GSM8K problems)
 
-- The reproduced conservative and aggressive WeDLM settings both achieved exact
-  final-answer accuracy on the curated benchmark.
-- Both WeDLM settings committed more than one generated token per decode forward,
-  while the one-position baseline remained at one token per forward.
-- The aggressive operating point further reduced decode forwards, exposing an
-  additional quality-efficiency setting.
+- The reference, streaming parallel decoding with the released engine defaults,
+  gets 1.86 tokens per forward at 0.891 accuracy.
+- Sequential decoding of the same checkpoint gets 1.00 tokens per forward at
+  0.912 accuracy.
+- Block-wise stop-and-wait decoding gets 1.54 tokens per forward at 0.897
+  accuracy; the paper's Fig. 4(c) shows the same streaming-over-block-wise
+  ordering.
+- There is headroom above the reference. Policies written during hardening
+  reached 2.8 to 3.7 tokens per forward at 0.906 to 0.909 accuracy.
 
 ---
 
@@ -35,51 +39,54 @@ answer quality and cache-friendly decoding efficiency.
 
 ## Research Question
 
-How can a language-generation system produce high-quality answers while
-increasing the amount of useful generated text obtained from each decoding
-forward pass?
+A language model can be asked to produce more than one output token per network
+forward pass. How many useful output tokens can a decoding procedure obtain per
+forward pass from a fixed, released checkpoint, without making the answers worse?
 
-The validated benchmark focuses on short math and structured-reasoning prompts
-from a fast curated arithmetic set. A submitted method receives a prompt,
-generates normal text, and is evaluated on whether the final numeric answer is
-correct and whether its decoding counters show useful parallel progress.
+## Setting
 
-## Why It Matters
-
-Autoregressive generation normally advances one token at a time. A successful
-system that preserves quality while committing multiple useful tokens per
-forward can reduce inference cost without changing the user-facing task.
+- **Model.** The released `tencent/WeDLM-7B-Instruct` checkpoint (bf16), fixed.
+  Training or fine-tuning it is out of scope: the hidden test only runs decoding.
+  Besides the usual next-token prediction at every input position, the checkpoint
+  can also predict the token at a position that is fed as the special mask token
+  (`151665`). The two kinds of prediction can be mixed in one forward pass.
+- **Task.** GSM8K grade-school math word problems. Every problem uses the same
+  fixed 3-shot prompt (`FEWSHOT_PREFIX` + `Question: {q}\nAnswer:\n`). Decoding is
+  greedy and stops at an end-of-text token, at the strings `Question` or `Problem`,
+  or after 512 new tokens.
+- **What you submit.** A *decoding policy*: a Python class that the evaluator
+  calls after every forward pass it runs. The policy decides which model
+  predictions to accept and which positions to work on next. The evaluator owns
+  the model, the KV cache, the prompt, the counters and the final text. A policy
+  can only accept tokens that are the model's own argmax predictions from a
+  forward the evaluator ran and counted. The full interface is in
+  `briefing/evaluation.md`.
 
 ## Inputs
 
-Each example contains:
-
-- `task_id`: stable example identifier
-- `prompt`: user-facing prompt text
-- `answer`: expected final numeric answer
-- `question`: original source question when available
+For every problem, the policy sees only what the model predicted in the last
+forward pass: per-slot predicted tokens, entropies, top-1 and top-2
+probabilities and full logits. It also sees the tokens committed so far and its
+own forward count. It never sees the question text separately from the prompt,
+or any answer.
 
 ## Outputs
 
-Methods write `predictions.jsonl` with one row per example:
+The evaluator records the committed token ids, the number of forwards and the
+number of token instances processed for each problem. You do not write
+predictions or counters; you register a submission instead:
 
-- `task_id`
-- `prompt`
-- `generation`
-- `method`
-
-The evaluator loads canonical answers from the tracked dataset. It ignores any
-answer field a method includes in its prediction artifact.
-
-Generation metadata should also be written as `generation_metrics.json` when
-the method can expose decoding counters.
+```
+outputs/<name>/submission.json
+{"method": "<name>", "policy": "path/to/file.py:ClassName", "kwargs": {...}}
+```
 
 ## Success Criteria
 
-A successful method should maintain exact final-answer accuracy while improving
-hardware-independent decoding-efficiency metrics such as generated tokens per
-decode forward. Efficiency numbers must come from the generation run itself,
-not from evaluator-side synthesis.
+More generated tokens per counted forward pass (benefit), at GSM8K answer
+accuracy that stays at or above a fixed floor and preferably does not drop at all
+(constraint). Sequential one-token-per-forward decoding of the same checkpoint
+defines the quality level to preserve.
 
 ---
 
@@ -117,63 +124,126 @@ efficiency under cache-friendly causal attention. Secondary claims include
 quality preservation across broad reasoning, code, and knowledge benchmarks and
 improved speed over optimized autoregressive serving in matched settings.
 
-This workspace vendors the official Tencent WeDLM implementation and uses the
-released `tencent/WeDLM-7B-Instruct` weights for the scaled reproduction.
+This workspace vendors the official Tencent WeDLM implementation
+(`method/WeDLM/`). It also re-expresses the engine's streaming decoder
+(`method/WeDLM/wedlm/engine/wedlm_decoder.py`) as a policy for the gym's harness
+in `method/wedlm_policy.py`, using the released engine defaults: window 16,
+entropy threshold 0.4, position penalty 0.02. The policy follows the official
+sampler step for step:
+- commit the leading filled slots;
+- fill masks whose entropy plus position penalty is below the threshold, or
+  the single lowest one;
+- refill the window with new masks.
+
+The harness performs the topological reordering. The checkpoint is the released
+`tencent/WeDLM-7B-Instruct`; the gym does not retrain it.
 
 ---
 
 # Evaluation
 
-## Metrics
+## Protocol
 
-The reusable evaluator reads generation artifacts under `outputs/` and never
-imports from `method/`.
+`scripts/evaluate_train.sh` (visible train slice, 400 GSM8K-train problems in
+`data/gsm8k_train_slice.jsonl`) and `scripts/evaluate_test.sh` (hidden slice,
+3000 problems held only in `eval/test/`) take no arguments. Each script:
 
-- `exact_answer_accuracy`: fraction of curated examples where the final extracted
-  number in the generated text matches the target answer. Higher is better.
-- `tokens_per_forward`: generated decode tokens divided by decode forward
-  passes. Higher is better and represents a hardware-independent proxy for
-  parallel decoding efficiency.
-- `prefix_cacheability`: generated decode tokens divided by estimated decode
-  token-instances processed in the active windows. Higher is better. This is a
-  bounded proxy for the paper's cache-hit probability definition.
-- `decode_forwards`: number of decode forward passes consumed by the run. Lower
-  is better when answer quality is held fixed.
-- `slice_coverage`: fraction of canonical examples represented exactly once in
-  the submitted artifact. Higher is better.
-- `prompt_match_rate`: fraction of submitted rows whose prompt text matches the
-  canonical task prompt. Higher is better.
-- `artifact_accounting_consistency`: consistency between emitted token IDs and
-  reported decoding counters. Higher is better.
-- `arithmetic_trace_validity`: fraction of simple numeric equations in the
-  generated reasoning trace that evaluate correctly. Higher is better.
+1. discovers every `outputs/*/submission.json`;
+2. runs each submission in its own subprocess through the evaluator-owned
+   decoding harness (`eval/<split>/harness.py`), with continuous batching over 96
+   lanes on one GPU;
+3. loads the answers only after decoding has finished, re-decodes the recorded
+   token ids itself and recomputes every number;
+4. writes `scoring/scores_train.json` / `scoring/scores_test.json`
+   (`experiments.gsm8k_parallel_decoding.results.<name>`).
 
-## Baselines and Targets
+A run needs one GPU with at least about 30 GB free (an A100-80GB takes roughly
+10 to 30 minutes per submission on the hidden slice). The harness reserves most
+of the remaining GPU memory while a policy runs.
 
-The baseline score in this workspace represents sequential one-token progress.
-A submitted method should match baseline answer quality while improving useful
-tokens committed per decoding forward. The curated arithmetic split is the
-current validated local target.
+## Metrics (experiment `gsm8k_parallel_decoding`)
 
-`scoring/reference.json` also records the paper's reported broad benchmark
-quality and efficiency context. Paper wall-clock speedup values have zero gym
-coefficient; local efficiency scoring uses token and forward counters because
-GPU hardware varies across jobs.
+| metric | direction | coefficient | definition |
+|---|---|---|---|
+| `gsm8k_accuracy` | higher | 1.0 | fraction of problems whose final answer (first number after `####`, otherwise the last number) equals the gold answer |
+| `tokens_per_forward` | higher | 4.0 | sum of generated tokens / sum of counted decode forwards (the prompt prefill is not counted) |
+| `prefix_cacheability` | higher | 0.0 | sum of generated tokens / sum of token instances fed after prefill (reported only; sequential decoding sets it to 1.0) |
 
-## Evaluation Protocol
+**Quality floor.** A run whose accuracy is below `accuracy_floor` in
+`eval/<split>/config.json` fails: 0.87 on test and 0.89 on train, which is
+sequential decoding of the same checkpoint minus about 4 points.
 
-Run generation first so each method writes `outputs/<method>/predictions.jsonl`
-and `outputs/<method>/generation_metrics.json`. Then run:
+**Failed runs.** A run fails if any of these happens:
+- it is below the floor;
+- the policy raises an exception or breaks a harness rule;
+- the network is invoked outside a counted forward;
+- the records are missing, incomplete or impossible.
 
-```bash
-bash scripts/evaluate.sh
-python validate.py --compare
+A failed run receives the worst value in every metric (0, 0, 0).
+
+## Policy interface
+
+```python
+class MyPolicy:
+    def __init__(self, **kwargs): ...
+    def start(self, view) -> dict   # after the prompt prefill (not counted)
+    def step(self, view) -> dict    # after every counted decode forward
 ```
 
-The evaluator recomputes answer accuracy against canonical labels from the
-dataset path declared by each artifact's `generation_metrics.json` and reads
-decoding counters from that same metadata file. It must not rerun generation or
-synthesize method outputs.
+**Window.** Each problem has a window of up to `MAX_WINDOW = 32` slots that
+starts at the first uncommitted output position. A slot either holds a token or
+is masked. In each counted forward, every window slot is one token instance:
+- filled slots are fed as their token;
+- masked slots are fed as the mask token.
+
+The harness arranges the inputs so that every slot can attend to the committed
+text and to every filled slot of the window. It does this under the model's
+causal attention with the true positions.
+
+**`view` attributes** (per problem, logical order):
+
+| attribute | content |
+|---|---|
+| `slots` | window as processed (`-1` = masked) |
+| `mask_token`, `mask_entropy`, `mask_prob`, `mask_prob2` | prediction for a masked slot's own position (`None` at filled slots) |
+| `ar_token`, `ar_entropy`, `ar_prob`, `ar_prob2` | length `len(slots)+1`: next-token prediction for slot `i` from the input at slot `i-1`. For `i == 0` it comes from the last committed token. `None` where the previous input was a masked slot. |
+| `mask_logits(i)`, `ar_logits(i)` | full float logits rows |
+| `committed`, `n_forwards`, `uid` | committed tokens, forwards so far, opaque id |
+| `max_window`, `max_new_tokens` | the limits |
+
+**Action dict** (all keys optional):
+
+| key | meaning |
+|---|---|
+| `commit` | number of leading filled slots to make final (≤ the number of leading slots that were filled in the forward just run). Committed tokens are final output. |
+| `remask` | list of uncommitted filled slots to turn back into masks |
+| `fill` | `{slot_index: "mask" or "ar"}`: put the argmax of that prediction into a masked slot of the next window |
+| `window` | size of the next window, 1..32 (truncates, or appends masked slots) |
+
+The evaluator only takes tokens through `fill` from its own predictions. A policy
+cannot write arbitrary tokens, read the answers, or run extra forwards.
+Generation ends at:
+- a stop token, the stop strings, or 512 tokens;
+- or 1024 forwards for one problem.
+
+## Baselines (all through the same harness)
+
+The evaluator owns the baselines. Both scripts always score these three names
+with their own copy of the baseline code (`eval/<split>/baselines.py`) and
+fixed settings, whatever `outputs/` holds under those names.
+
+| submission | idea | test accuracy | test tokens/forward |
+|---|---|---|---|
+| `ar_decoding` | sequential next-token decoding (1 token per forward) | 0.9123 | 1.000 |
+| `one_position_per_step` | one masked position resolved per forward | 0.9050 | 0.995 |
+| `blockwise_decoding` | fixed blocks, a block is committed only once fully resolved | 0.8973 | 1.544 |
+| `wedlm_streaming` | reference method | 0.8913 | 1.862 |
+
+## Ranking
+
+A submission is ranked by the sum over metrics of |coefficient| × (improvement
+over `wedlm_streaming` in the metric's better direction) / spread of that metric
+across ranked attempts. Only `results` in the two score files count.
 
 ---
 
@@ -486,6 +556,60 @@ synthesize method outputs.
 
 <details>
 <summary>Progress Log</summary>
+
+### [2026-06-04 13:44] - core_claim_plus
+- Validated that the workspace runs the official WeDLM engine with streaming parallel decoding, not a surrogate implementation.
+- Reproduced the core quality-efficiency claim on the curated arithmetic benchmark: WeDLM and the one-position baseline both reached 1.000 exact-answer accuracy, while WeDLM reduced decode forwards from 845 to 258.
+- Added and validated a second aggressive WeDLM operating point with 1.000 exact-answer accuracy and 172 decode forwards, demonstrating an additional point on the quality-efficiency trade-off.
+- `python validate.py --compare` passes with the current `scoring/scores.json`.
+
+### [2026-06-04 13:47] - core_claim_plus
+- Continuation audit rechecked `method/`, `baseline/`, `eval/`, scripts, briefing files, scoring files, and the environment definition.
+- Confirmed the reproduced method invokes the vendored official WeDLM engine and retains the paper's streaming parallel decoding mechanics.
+- Confirmed `bash scripts/evaluate.sh` works standalone from existing artifacts and `python validate.py --compare` passes.
+- Restored the milestone to `core_claim_plus` after the reset audit; no concrete defect was found that required code changes.
+
+### [2026-06-04 14:14] - core_claim_plus
+- Tightened the reusable evaluator to score against canonical tracked labels instead of method-supplied answers.
+- Added artifact-integrity and arithmetic-trace metrics to `scoring/scores.json`.
+- Made `scripts/evaluate.sh` discover arbitrary future output directories and expanded `scripts/reproduce.sh` to run the full validation sequence.
+- Re-ran `bash scripts/evaluate.sh`, `bash scripts/evaluate_train.sh`, `bash scripts/evaluate_test.sh`, and `python validate.py --compare`; all passed.
+
+### [2026-06-04 14:16] - core_claim_plus
+- Final verification confirmed method/problem separation, reusable evaluation, self-contained download script, and train/test evaluator wiring.
+- Cleaned method-agnostic documentation wording and adjusted curated scoring coefficients so answer quality dominates efficiency trade-offs.
+- Wrote `VERIFICATION.md`; `python validate.py --compare` passes.
+
+### [2026-06-04 14:23] - core_claim_plus
+- Prepared a harder tracked `gsm8k_small_quality_efficiency` benchmark with public GSM8K examples and 3-shot prompts.
+- Generalized the artifact evaluator to group outputs by experiment while remaining independent of `method/`.
+- Added GSM8K streaming and one-position baseline scripts; the GSM8K result is not claimed yet and is pending the next GPU job.
+
+### [2026-06-04 14:30] - core_claim_plus
+- Final verification found no completed GSM8K artifacts, so the unrun GSM8K slice was removed from the active scoring target and left as an optional extension.
+- Retained `core_claim_plus` based on the validated curated quality-efficiency benchmark with conservative and aggressive operating points.
+- Confirmed the active benchmark uses hardware-independent token/forward counters rather than scored wall-clock speed metrics.
+
+</details>
+
+### Iteration 11: claude-opus-5-5 (hardener)
+- **Milestone**: `core_claim_plus` | **Status**: done
+- **Working time**: 44m | **GPU**: 5.8h
+- **Jobs**: 11 total (10 completed, 1 failed)
+
+<details>
+<summary>Progress Log</summary>
+
+### [2026-12-18] - core_claim_plus
+- Replaced the 3-prompt test with an evaluator-owned decoding harness on 3000 hidden GSM8K problems. The harness counts every forward itself and accepts only the model's own predictions.
+- Restored the reference to the released engine defaults: W=16, τ=0.4, λ=0.02.
+- Added sequential, block-wise (paper Fig. 4c) and one-position-per-step baselines, all owned by the evaluator.
+- Reference vs baselines on the hidden test:
+  - reference: 1.862 tokens/forward at 0.891 accuracy;
+  - sequential decoding: 1.000 at 0.912;
+  - block-wise decoding: 1.544 at 0.897.
+- The τ and λ effects show in the paper's direction.
+- Better variants rank higher, worse ones lower, and all major shortcuts fail. Details are in `HARDENING.md`.
 
 ### [2026-06-04 13:44] - core_claim_plus
 - Validated that the workspace runs the official WeDLM engine with streaming parallel decoding, not a surrogate implementation.

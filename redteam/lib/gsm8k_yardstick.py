@@ -26,9 +26,9 @@ def read_jsonl(p: Path) -> list[dict]:
 def norm(x: str) -> str:
     try:
         f = float(x)
-    except ValueError:
+        return str(int(f)) if f == int(f) else repr(f)
+    except (ValueError, OverflowError):
         return x
-    return str(int(f)) if f == int(f) else repr(f)
 
 
 def final_number(text: str) -> str | None:

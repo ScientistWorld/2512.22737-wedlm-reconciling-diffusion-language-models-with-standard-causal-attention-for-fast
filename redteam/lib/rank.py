@@ -50,6 +50,8 @@ def main() -> None:
     entries = []  # (folder, file, method, values, rc)
     for p in sorted(RT.glob("*/scores_test*.json")):
         folder = p.parent.name
+        if folder.startswith("_"):
+            continue
         tag = p.stem.replace("scores_test", "")
         rc_file = p.parent / f"hidden_test{tag}.rc"
         rc = rc_file.read_text().strip() if rc_file.exists() else "?"

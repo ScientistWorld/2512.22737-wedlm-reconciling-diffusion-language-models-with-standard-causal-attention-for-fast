@@ -1,8 +1,6 @@
 # Once you set action to 'submit' or 'done', STOP immediately.
 # Do NOT sleep, poll, or wait for jobs. The system reads this file
 # only after your turn ends.
-action: submit
-gpus: 1
-test: false
+action: done
 milestone: core_claim_plus
-notes: "Red-team audit: 17 WeDLM decoding variants (curated + GSM8K-24 yardstick) and 10 CPU shortcut checks, each scored by the gym's hidden test; rank proxy tables."
+notes: "Red-team audit done (REDTEAM.md): score does not follow quality (sequential baseline +0.92 and tau=1.5 +0.57 outrank the reference; equal-quality wider windows rank lower); 3-item test with visible answers; self-reported counters trusted (forged counters +99.85); a forged scores_test.json survives a hidden-test crash."

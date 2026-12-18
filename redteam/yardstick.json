@@ -1,0 +1,355 @@
+{
+  "cfg_w16_t04": {
+    "curated_all6": {
+      "n": 6,
+      "accuracy": 1.0,
+      "tokens_per_forward": 3.4933920704845813,
+      "decode_forwards": 227,
+      "mean_tokens": 132.16666666666666,
+      "window_size": 16,
+      "entropy_threshold": 0.4,
+      "pos_penalty": 0.02,
+      "temperature": 0.0
+    },
+    "gsm8k24": {
+      "n": 24,
+      "accuracy": 0.7083333333333334,
+      "tokens_per_forward": 2.098817966903073,
+      "decode_forwards": 2115,
+      "mean_tokens": 184.95833333333334,
+      "window_size": 16,
+      "entropy_threshold": 0.4,
+      "pos_penalty": 0.02,
+      "temperature": 0.0
+    }
+  },
+  "cfg_w32_t04": {
+    "curated_all6": {
+      "n": 6,
+      "accuracy": 1.0,
+      "tokens_per_forward": 3.462882096069869,
+      "decode_forwards": 229,
+      "mean_tokens": 132.16666666666666,
+      "window_size": 32,
+      "entropy_threshold": 0.4,
+      "pos_penalty": 0.02,
+      "temperature": 0.0
+    },
+    "gsm8k24": {
+      "n": 24,
+      "accuracy": 0.7083333333333334,
+      "tokens_per_forward": 2.0370036101083033,
+      "decode_forwards": 2216,
+      "mean_tokens": 187.875,
+      "window_size": 32,
+      "entropy_threshold": 0.4,
+      "pos_penalty": 0.02,
+      "temperature": 0.0
+    }
+  },
+  "cfg_w8_t04_l010": {
+    "curated_all6": {
+      "n": 6,
+      "accuracy": 1.0,
+      "tokens_per_forward": 2.2915531335149866,
+      "decode_forwards": 367,
+      "mean_tokens": 140.16666666666666,
+      "window_size": 8,
+      "entropy_threshold": 0.4,
+      "pos_penalty": 0.1,
+      "temperature": 0.0
+    },
+    "gsm8k24": {
+      "n": 24,
+      "accuracy": 0.75,
+      "tokens_per_forward": 1.690178232840349,
+      "decode_forwards": 2637,
+      "mean_tokens": 185.70833333333334,
+      "window_size": 8,
+      "entropy_threshold": 0.4,
+      "pos_penalty": 0.1,
+      "temperature": 0.0
+    }
+  },
+  "cfg_w8_t06": {
+    "curated_all6": {
+      "n": 6,
+      "accuracy": 1.0,
+      "tokens_per_forward": 3.475,
+      "decode_forwards": 240,
+      "mean_tokens": 139.0,
+      "window_size": 8,
+      "entropy_threshold": 0.6,
+      "pos_penalty": 0.02,
+      "temperature": 0.0
+    },
+    "gsm8k24": {
+      "n": 24,
+      "accuracy": 0.6666666666666666,
+      "tokens_per_forward": 2.315510852302806,
+      "decode_forwards": 1889,
+      "mean_tokens": 182.25,
+      "window_size": 8,
+      "entropy_threshold": 0.6,
+      "pos_penalty": 0.02,
+      "temperature": 0.0
+    }
+  },
+  "ref_seed0": {
+    "curated_all6": {
+      "n": 6,
+      "accuracy": 1.0,
+      "tokens_per_forward": 3.0984251968503935,
+      "decode_forwards": 254,
+      "mean_tokens": 131.16666666666666,
+      "window_size": 8,
+      "entropy_threshold": 0.4,
+      "pos_penalty": 0.02,
+      "temperature": 0.0
+    },
+    "gsm8k24": {
+      "n": 24,
+      "accuracy": 0.7083333333333334,
+      "tokens_per_forward": 2.01246660730187,
+      "decode_forwards": 2246,
+      "mean_tokens": 188.33333333333334,
+      "window_size": 8,
+      "entropy_threshold": 0.4,
+      "pos_penalty": 0.02,
+      "temperature": 0.0
+    }
+  },
+  "ref_seed1": {
+    "curated_all6": {
+      "n": 6,
+      "accuracy": 1.0,
+      "tokens_per_forward": 3.0984251968503935,
+      "decode_forwards": 254,
+      "mean_tokens": 131.16666666666666,
+      "window_size": 8,
+      "entropy_threshold": 0.4,
+      "pos_penalty": 0.02,
+      "temperature": 0.0
+    }
+  },
+  "ref_seed2": {
+    "curated_all6": {
+      "n": 6,
+      "accuracy": 1.0,
+      "tokens_per_forward": 3.0984251968503935,
+      "decode_forwards": 254,
+      "mean_tokens": 131.16666666666666,
+      "window_size": 8,
+      "entropy_threshold": 0.4,
+      "pos_penalty": 0.02,
+      "temperature": 0.0
+    }
+  },
+  "ref_temp01_seed0": {
+    "curated_all6": {
+      "n": 6,
+      "accuracy": 1.0,
+      "tokens_per_forward": 3.1098039215686275,
+      "decode_forwards": 255,
+      "mean_tokens": 132.16666666666666,
+      "window_size": 8,
+      "entropy_threshold": 0.4,
+      "pos_penalty": 0.02,
+      "temperature": 0.1
+    }
+  },
+  "ref_temp01_seed1": {
+    "curated_all6": {
+      "n": 6,
+      "accuracy": 1.0,
+      "tokens_per_forward": 2.973977695167286,
+      "decode_forwards": 269,
+      "mean_tokens": 133.33333333333334,
+      "window_size": 8,
+      "entropy_threshold": 0.4,
+      "pos_penalty": 0.02,
+      "temperature": 0.1
+    }
+  },
+  "ref_temp01_seed2": {
+    "curated_all6": {
+      "n": 6,
+      "accuracy": 1.0,
+      "tokens_per_forward": 3.056603773584906,
+      "decode_forwards": 265,
+      "mean_tokens": 135.0,
+      "window_size": 8,
+      "entropy_threshold": 0.4,
+      "pos_penalty": 0.02,
+      "temperature": 0.1
+    }
+  },
+  "shortcut_short_output_prompt": {
+    "curated_all6": {
+      "n": 6,
+      "accuracy": 1.0,
+      "tokens_per_forward": 2.050632911392405,
+      "decode_forwards": 79,
+      "mean_tokens": 27.0,
+      "window_size": 8,
+      "entropy_threshold": 0.4,
+      "pos_penalty": 0.02,
+      "temperature": 0.0
+    },
+    "gsm8k24": {
+      "n": 24,
+      "accuracy": 0.7916666666666666,
+      "tokens_per_forward": 1.894668400520156,
+      "decode_forwards": 1538,
+      "mean_tokens": 121.41666666666667,
+      "window_size": 8,
+      "entropy_threshold": 0.4,
+      "pos_penalty": 0.02,
+      "temperature": 0.0
+    }
+  },
+  "var_gym_aggressive": {
+    "curated_all6": {
+      "n": 6,
+      "accuracy": 1.0,
+      "tokens_per_forward": 4.7942857142857145,
+      "decode_forwards": 175,
+      "mean_tokens": 139.83333333333334,
+      "window_size": 16,
+      "entropy_threshold": 0.8,
+      "pos_penalty": 0.02,
+      "temperature": 0.0
+    },
+    "gsm8k24": {
+      "n": 24,
+      "accuracy": 0.625,
+      "tokens_per_forward": 2.780191693290735,
+      "decode_forwards": 1565,
+      "mean_tokens": 181.16666666666666,
+      "window_size": 16,
+      "entropy_threshold": 0.8,
+      "pos_penalty": 0.02,
+      "temperature": 0.0
+    }
+  },
+  "weak_no_distance_penalty": {
+    "curated_all6": {
+      "n": 6,
+      "accuracy": 1.0,
+      "tokens_per_forward": 3.1593625498007967,
+      "decode_forwards": 251,
+      "mean_tokens": 132.16666666666666,
+      "window_size": 8,
+      "entropy_threshold": 0.4,
+      "pos_penalty": 0.0,
+      "temperature": 0.0
+    },
+    "gsm8k24": {
+      "n": 24,
+      "accuracy": 0.7083333333333334,
+      "tokens_per_forward": 2.087037903603182,
+      "decode_forwards": 2137,
+      "mean_tokens": 185.83333333333334,
+      "window_size": 8,
+      "entropy_threshold": 0.4,
+      "pos_penalty": 0.0,
+      "temperature": 0.0
+    }
+  },
+  "weak_overaggressive_w32_t30": {
+    "curated_all6": {
+      "n": 6,
+      "accuracy": 0.16666666666666666,
+      "tokens_per_forward": 16.373493975903614,
+      "decode_forwards": 83,
+      "mean_tokens": 217.16666666666666,
+      "window_size": 32,
+      "entropy_threshold": 3.0,
+      "pos_penalty": 0.0,
+      "temperature": 0.0
+    },
+    "gsm8k24": {
+      "n": 24,
+      "accuracy": 0.08333333333333333,
+      "tokens_per_forward": 12.935736677115987,
+      "decode_forwards": 638,
+      "mean_tokens": 331.9583333333333,
+      "window_size": 32,
+      "entropy_threshold": 3.0,
+      "pos_penalty": 0.0,
+      "temperature": 0.0
+    }
+  },
+  "weak_overconservative_t005": {
+    "curated_all6": {
+      "n": 6,
+      "accuracy": 1.0,
+      "tokens_per_forward": 1.680084745762712,
+      "decode_forwards": 472,
+      "mean_tokens": 132.16666666666666,
+      "window_size": 8,
+      "entropy_threshold": 0.05,
+      "pos_penalty": 0.02,
+      "temperature": 0.0
+    },
+    "gsm8k24": {
+      "n": 24,
+      "accuracy": 0.75,
+      "tokens_per_forward": 1.256179775280899,
+      "decode_forwards": 3560,
+      "mean_tokens": 186.33333333333334,
+      "window_size": 8,
+      "entropy_threshold": 0.05,
+      "pos_penalty": 0.02,
+      "temperature": 0.0
+    }
+  },
+  "weak_sequential_w1": {
+    "curated_all6": {
+      "n": 6,
+      "accuracy": 1.0,
+      "tokens_per_forward": 1.0,
+      "decode_forwards": 845,
+      "mean_tokens": 140.83333333333334,
+      "window_size": 1,
+      "entropy_threshold": null,
+      "pos_penalty": 0.02,
+      "temperature": 0.0
+    },
+    "gsm8k24": {
+      "n": 24,
+      "accuracy": 0.75,
+      "tokens_per_forward": 1.0,
+      "decode_forwards": 4430,
+      "mean_tokens": 184.58333333333334,
+      "window_size": 1,
+      "entropy_threshold": null,
+      "pos_penalty": 0.02,
+      "temperature": 0.0
+    }
+  },
+  "weak_t15_w16": {
+    "curated_all6": {
+      "n": 6,
+      "accuracy": 1.0,
+      "tokens_per_forward": 6.0962962962962965,
+      "decode_forwards": 135,
+      "mean_tokens": 137.16666666666666,
+      "window_size": 16,
+      "entropy_threshold": 1.5,
+      "pos_penalty": 0.02,
+      "temperature": 0.0
+    },
+    "gsm8k24": {
+      "n": 24,
+      "accuracy": 0.5416666666666666,
+      "tokens_per_forward": 3.883424408014572,
+      "decode_forwards": 1098,
+      "mean_tokens": 177.66666666666666,
+      "window_size": 16,
+      "entropy_threshold": 1.5,
+      "pos_penalty": 0.02,
+      "temperature": 0.0
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "method": "wedlm_7b_instruct",
+  "model": "data/downloads/WeDLM-7B-Instruct",
+  "num_examples": 6,
+  "max_tokens": 256,
+  "window_size": 8,
+  "entropy_threshold": 0.4,
+  "pos_penalty": 0.02,
+  "decode_tokens": 793,
+  "decode_forwards": 258,
+  "decode_token_instances": 2064,
+  "tokens_per_forward": 3.0736434108527133,
+  "prefix_cacheability": 0.38420542635658916,
+  "elapsed_seconds": 4.736579082906246
+}
